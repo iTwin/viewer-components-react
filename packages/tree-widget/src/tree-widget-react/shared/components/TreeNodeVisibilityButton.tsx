@@ -58,7 +58,8 @@ export const VisibilityAction = memo(function VisibilityActionComponent({ node, 
   }
 
   if ("isLoading" in state) {
-    return <TreeActionBase {...actionAttributes} label={createTooltip("determining", translate)} icon={visibilityDisabledSvg} disabled={true} />;
+    // separate keys remount the action once loaded: StrataKit `Icon` doesn't update when its `href` changes to a not yet loaded icon
+    return <TreeActionBase key="loading" {...actionAttributes} label={createTooltip("determining", translate)} icon={visibilityDisabledSvg} disabled={true} />;
   }
 
   const getIcon = () => {
@@ -74,6 +75,7 @@ export const VisibilityAction = memo(function VisibilityActionComponent({ node, 
 
   return (
     <TreeActionBase
+      key="loaded"
       {...actionAttributes}
       label={state.tooltip ?? createTooltip(state.state, translate)}
       onClick={() => context.onVisibilityButtonClick(node, state.state)}

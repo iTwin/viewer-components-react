@@ -10,7 +10,7 @@ import filterSvg from "@stratakit/icons/filter.svg";
 import { Tree } from "@stratakit/structures";
 import { VisibilityAction, VisibilityContextProvider } from "../../tree-widget-react/shared/components/TreeNodeVisibilityButton.js";
 import { createTreeNode } from "../trees/TreeUtils.js";
-import { renderWithTheme } from "./RenderUtils.js";
+import { renderWithTheme, validateSnapshot } from "./RenderUtils.js";
 
 import type { ReactElement } from "react";
 import type { TreeActionBaseAttributes } from "@itwin/presentation-hierarchies-react/stratakit";
@@ -64,20 +64,15 @@ describe("VisibilityAction", () => {
     const onVisibilityButtonClick = vi.fn<VisibilityContext["onVisibilityButtonClick"]>();
     const { rerender } = await renderTree({ getVisibilityButtonState: () => pendingState, onVisibilityButtonClick });
     await treeItem.hover();
-    const pending = treeItem.getByRole("button", { name: determiningLabel });
-    await expect.element(pending).toBeVisible();
-    await expect.element(pending).toHaveAttribute("aria-disabled", "true");
-    await expect.element(pending).not.toHaveAttribute("data-visibility-state");
+    await validateSnapshot(page.getByRole("tree"));
 
-    const pendingButton = pending.element() as HTMLButtonElement;
-    pendingButton.click();
+    (treeItem.getByRole("button", { name: determiningLabel }).element() as HTMLButtonElement).click();
     expect(onVisibilityButtonClick).not.toHaveBeenCalled();
 
     await rerender({ getVisibilityButtonState: () => ({ state: "visible" }), onVisibilityButtonClick });
-    const hide = treeItem.getByRole("button", { name: "Hide" });
-    await expect.element(hide).toBeEnabled();
-    await expect.element(hide).toHaveAttribute("data-visibility-state", "visible");
-    await hide.click();
+    await validateSnapshot(page.getByRole("tree"));
+
+    await treeItem.getByRole("button", { name: "Hide" }).click();
     expect(onVisibilityButtonClick).toHaveBeenCalledExactlyOnceWith(node, "visible");
   });
 
