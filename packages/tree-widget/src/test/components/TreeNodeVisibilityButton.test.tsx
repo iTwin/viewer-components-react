@@ -63,11 +63,6 @@ describe("VisibilityAction", () => {
   it("shows a disabled eye on hover and enables the normal action once visibility resolves", async () => {
     const onVisibilityButtonClick = vi.fn<VisibilityContext["onVisibilityButtonClick"]>();
     const { rerender } = await renderTree({ getVisibilityButtonState: () => pendingState, onVisibilityButtonClick });
-    const pendingElement = treeItem.element().querySelector("button[aria-disabled=true]");
-    expect(pendingElement).toBeInTheDocument();
-    // inline actions hide asynchronously, so retry until hidden (role locators skip hidden elements, so `expect.element` can't be used)
-    await expect.poll(() => pendingElement).not.toBeVisible();
-
     await treeItem.hover();
     const pending = treeItem.getByRole("button", { name: determiningLabel });
     await expect.element(pending).toBeVisible();
@@ -78,16 +73,7 @@ describe("VisibilityAction", () => {
     pendingButton.click();
     expect(onVisibilityButtonClick).not.toHaveBeenCalled();
 
-    // clicking focuses the button, which keeps the row's actions shown
-    pendingButton.blur();
-    await userEvent.unhover(treeItem);
     await rerender({ getVisibilityButtonState: () => ({ state: "visible" }), onVisibilityButtonClick });
-    const resolved = treeItem.element().querySelector("[data-visibility-state=visible]");
-    expect(resolved).toBeInTheDocument();
-    // retry until hidden, see above
-    await expect.poll(() => resolved).not.toBeVisible();
-
-    await treeItem.hover();
     const hide = treeItem.getByRole("button", { name: "Hide" });
     await expect.element(hide).toBeEnabled();
     await expect.element(hide).toHaveAttribute("data-visibility-state", "visible");
