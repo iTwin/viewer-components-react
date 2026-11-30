@@ -7,6 +7,7 @@ import "./TreeNodeVisibilityButton.css";
 
 import { createContext, memo, useContext, useMemo } from "react";
 import { TreeActionBase } from "@itwin/presentation-hierarchies-react/stratakit";
+import visibilityDisabledSvg from "@stratakit/icons/visibility-disabled.svg";
 import visibilityHideSvg from "@stratakit/icons/visibility-hide.svg";
 import visibilityPartialSvg from "@stratakit/icons/visibility-partial.svg";
 import visibilityShowSvg from "@stratakit/icons/visibility-show.svg";
@@ -45,9 +46,20 @@ export const VisibilityAction = memo(function VisibilityActionComponent({ node, 
   const state = context?.getVisibilityButtonState(node);
   const translate = useTranslation();
 
-  if (!context || !state || ("isDisabled" in state && state.isDisabled) || "isLoading" in state) {
+  if (
+    !context ||
+    !state ||
+    ("isDisabled" in state && state.isDisabled) ||
+    ("isLoading" in state && (actionAttributes.variant !== "inline" || actionAttributes.hide))
+  ) {
     return (
       <TreeActionBase {...actionAttributes} label={translate("visibilityTooltips.status.disabled")} visible={false} icon={visibilityShowSvg} hide={true} />
+    );
+  }
+
+  if ("isLoading" in state) {
+    return (
+      <TreeActionBase {...actionAttributes} label={state.tooltip ?? createTooltip("determining", translate)} icon={visibilityDisabledSvg} disabled={true} />
     );
   }
 

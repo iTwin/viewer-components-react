@@ -11,6 +11,10 @@ import type { Locator, Page } from "@playwright/test";
 // cspell:words networkidle
 
 export const locateNode = (tree: Page | Locator, name: string, level?: number) => tree.getByRole("treeitem", { name, level });
+export async function waitForResolvedVisibility(node: Locator) {
+  await node.locator("[data-visibility-state]").waitFor({ state: "attached" });
+}
+
 export const locateWidget = (page: Page | Locator, widgetName: string) => page.locator(`.${widgetName}-widget`);
 export const locateInstanceFilter = (page: Page | Locator) => page.locator(`.presentation-instance-filter`);
 

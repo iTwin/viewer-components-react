@@ -15,6 +15,7 @@ import {
   selectTree,
   selectValueInDialog,
   takeScreenshot,
+  waitForResolvedVisibility,
 } from "./utils.js";
 
 import type { Locator } from "@playwright/test";
@@ -40,8 +41,8 @@ test.describe("Categories tree", () => {
     const node = locateNode(treeWidget, "Equipment");
     await expandNode(page, node);
 
-    // wait for node at the bottom to be visible/loaded
-    await locateNode(treeWidget, "Equipment - Insulation").waitFor();
+    // Wait for the bottom node’s resolved visibility before capturing the expanded tree.
+    await waitForResolvedVisibility(locateNode(treeWidget, "Equipment - Insulation"));
     await takeScreenshot(page, treeWidget);
   });
 
@@ -59,8 +60,8 @@ test.describe("Categories tree", () => {
 
     await page.getByRole("button", { name: "Apply" }).click();
 
-    // wait for filtered children to appear
-    await locateNode(treeWidget, "Equipment - Insulation").waitFor();
+    // Wait for the filtered result and its visibility status.
+    await waitForResolvedVisibility(locateNode(treeWidget, "Equipment - Insulation"));
 
     await takeScreenshot(page, treeWidget, { resetScroll: true });
   });
@@ -130,7 +131,7 @@ test.describe("Categories tree", () => {
 
     // TODO: CHECK
     await page.getByRole("button", { name: "Apply" }).click();
-    await locateNode(treeWidget, "Equipment - Insulation").waitFor();
+    await waitForResolvedVisibility(locateNode(treeWidget, "Equipment - Insulation"));
 
     await takeScreenshot(page, node, { resetScroll: true, boundingComponent: treeContainer, expandBy: { top: 10, bottom: 10 } });
   });
@@ -158,7 +159,6 @@ test.describe("Categories tree", () => {
 
     const node = locateNode(treeWidget, "Equipment");
     await node.waitFor({ state: "visible" });
-    await node.getByRole("button", { name: "Determining visibility..." }).waitFor({ state: "detached" });
     await node.getByRole("button", { name: "Hide", includeHidden: true }).waitFor({ state: "attached" });
     await takeScreenshot(page, treeWidget);
   });
