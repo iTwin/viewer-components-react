@@ -66,10 +66,13 @@ describe("VisibilityAction", () => {
     await treeItem.hover();
     await validateSnapshot(page.getByRole("tree"));
 
-    (treeItem.getByRole("button", { name: determiningLabel }).element() as HTMLButtonElement).click();
+    // `force` skips the actionability check, which waits for `aria-disabled` buttons to become enabled
+    await treeItem.getByRole("button", { name: determiningLabel }).click({ force: true });
     expect(onVisibilityButtonClick).not.toHaveBeenCalled();
 
     await rerender({ getVisibilityButtonState: () => ({ state: "visible" }), onVisibilityButtonClick });
+    // move the pointer off the action, so the screenshot doesn't include its hover state
+    await treeItem.hover();
     await validateSnapshot(page.getByRole("tree"));
 
     await treeItem.getByRole("button", { name: "Hide" }).click();
