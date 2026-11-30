@@ -111,13 +111,12 @@ describe("VisibilityAction", () => {
     await expect.element(treeItem.getByRole("button", { name: "Filter" })).toHaveFocus();
   });
 
-  it.each([undefined, "Loading model visibility"])("shows the loading tooltip (override: %s)", async (tooltip) => {
-    await renderTree({ getVisibilityButtonState: () => ({ ...pendingState, tooltip }) });
+  it("shows the loading tooltip", async () => {
+    await renderTree({ getVisibilityButtonState: () => pendingState });
 
-    const label = tooltip ?? determiningLabel;
     await treeItem.hover();
-    await treeItem.getByRole("button", { name: label }).hover();
-    await expect.element(page.getByRole("tooltip")).toHaveTextContent(label);
+    await treeItem.getByRole("button", { name: determiningLabel }).hover();
+    await expect.element(page.getByRole("tooltip")).toHaveTextContent(determiningLabel);
   });
 
   it("hides the action without a visibility context", async () => {

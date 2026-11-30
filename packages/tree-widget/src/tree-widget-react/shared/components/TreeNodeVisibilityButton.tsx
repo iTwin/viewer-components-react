@@ -58,9 +58,7 @@ export const VisibilityAction = memo(function VisibilityActionComponent({ node, 
   }
 
   if ("isLoading" in state) {
-    return (
-      <TreeActionBase {...actionAttributes} label={state.tooltip ?? createTooltip("determining", translate)} icon={visibilityDisabledSvg} disabled={true} />
-    );
+    return <TreeActionBase {...actionAttributes} label={createTooltip("determining", translate)} icon={visibilityDisabledSvg} disabled={true} />;
   }
 
   const getIcon = () => {
