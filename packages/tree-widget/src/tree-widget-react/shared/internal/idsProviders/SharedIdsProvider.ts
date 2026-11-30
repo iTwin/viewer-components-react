@@ -10,6 +10,7 @@ import { ChildrenTree, getOrCreate } from "../Utils.js";
 import { ChildElementsProvider } from "./ChildElementsProvider.js";
 import { DescendantsCountProvider } from "./DescendantsCountProvider.js";
 import { ElementModelCategoriesProvider } from "./ElementModelCategoriesProvider.js";
+import { ModelsAndCategoriesProvider } from "./ModelsAndCategoriesProvider.js";
 import { SubCategoriesProvider } from "./SubCategoriesProvider.js";
 import { SubModeledElementsProvider } from "./SubModeledElementsProvider.js";
 
@@ -19,12 +20,13 @@ import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies
 import type { EC, Props } from "@itwin/presentation-shared";
 import type { CategoryId, ElementId, ModelId, SubCategoryId } from "../Types.js";
 import type { ParentElementsPath } from "../Utils.js";
+import type { ModelInfo } from "./ModelsAndCategoriesProvider.js";
 
 /** @internal */
 export interface SharedIdsProviderProps {
   queryExecutor: LimitingECSqlQueryExecutor;
   elementClassName: EC.FullClassNameDotNotation;
-  type: "2d" | "3d";
+  perspective: "2d" | "3d";
   excludedElementClassNames?: ReadonlyArray<EC.FullClassNameDotNotation>;
 }
 
@@ -39,6 +41,7 @@ export class SharedIdsProvider {
   #subModeledElementsProvider: Observable<SubModeledElementsProvider> | undefined;
   #modeledElementsLoaded = false;
   readonly #elementModelCategoriesProvider: ElementModelCategoriesProvider;
+  readonly #modelsAndCategoriesProvider: ModelsAndCategoriesProvider;
   #categoryModelsInfoWithoutSubModels:
     | Observable<
         Map<
@@ -77,6 +80,11 @@ export class SharedIdsProvider {
       componentId: this.#componentId,
       elementClassName: props.elementClassName,
       excludedElementClassNames: props.excludedElementClassNames,
+    });
+    this.#modelsAndCategoriesProvider = new ModelsAndCategoriesProvider({
+      queryExecutor: this.#queryExecutor,
+      componentId: this.#componentId,
+      perspective: props.perspective,
     });
     this.#canHaveHiddenChildren = !!props.excludedElementClassNames?.length;
   }
@@ -395,7 +403,43 @@ export class SharedIdsProvider {
     return this.#elementModelCategoriesProvider.getCachedData().pipe(map(({ categoriesWithParentElements }) => categoriesWithParentElements.has(categoryId)));
   }
 
-  // DescendantsCountProvider methods
+  // ModelsAndCategoriesCache methods
+
+  /**
+   * Returns non-private and non-template models of the cache's perspective (`2d` or `3d`).
+   *
+   * When element model categories are loaded (see `elementModelCategoriesLoaded`), returns only models that contain elements.
+   * Otherwise, returns all models (regardless of whether they contain elements) using a cheap query, without triggering
+   * loading of element model categories.
+   */
+  public getAllModelsOfPerspective(): Observable<Array<ModelInfo>> {
+    if (this.#elementModelCategoriesProvider.cachedDataLoaded()) {
+      return this.#elementModelCategoriesProvider
+        .getCachedData()
+        .pipe(
+          map(({ modelsCategoriesInfo }) =>
+            [...modelsCategoriesInfo].map(([id, { isPlanProjectionModel }]) => ({ id, isPlanProjection: isPlanProjectionModel })),
+          ),
+        );
+    }
+    return this.#modelsAndCategoriesProvider.getAllModels();
+  }
+
+  /**
+   * Returns categories of the cache's perspective (`2d` or `3d`).
+   *
+   * When element model categories are loaded (see `elementModelCategoriesLoaded`), returns only categories that contain elements.
+   * Otherwise, returns all categories (regardless of whether they contain elements) using a cheap query, without triggering
+   * loading of element model categories.
+   */
+  public getAllCategoriesOfPerspective(): Observable<ReadonlySet<Id64String>> {
+    if (this.#elementModelCategoriesProvider.cachedDataLoaded()) {
+      return this.getAllCategoriesOfElements();
+    }
+    return this.#modelsAndCategoriesProvider.getAllCategories();
+  }
+
+  // DescendantsCountCache methods
 
   public getDescendantsCounts(props: Props<DescendantsCountProvider["getDescendantsCounts"]>): ReturnType<DescendantsCountProvider["getDescendantsCounts"]> {
     return this.#descendantsCountProvider.getDescendantsCounts(props);

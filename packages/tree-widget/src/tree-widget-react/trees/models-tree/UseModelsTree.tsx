@@ -317,7 +317,7 @@ function useModelsTreeIdsProvider({
 }): ModelsTreeIdsProvider {
   const { getSharedIdsProvider, getIdsProvider } = useSharedTreeContext();
   const sharedIdsProvider = getSharedIdsProvider({
-    type: "3d",
+    perspective: "3d",
     elementClassName: hierarchyConfig.elements.baseClass,
     excludedElementClassNames: hierarchyConfig.elements.excludedClasses,
     imodel,

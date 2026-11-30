@@ -16,7 +16,7 @@ import {
   CLASS_NAME_SpatialCategory,
   CLASS_NAME_Subject,
 } from "../../shared/internal/ClassNameDefinitions.js";
-import { createIdsSelector, createWhereClause, getClassesByView, parseIdsSelectorResult } from "../../shared/internal/Utils.js";
+import { createIdsSelector, createWhereClause, getClassesByPerspective, parseIdsSelectorResult } from "../../shared/internal/Utils.js";
 
 import type {
   DefineGenericNodeChildHierarchyLevelProps,
@@ -284,7 +284,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
   }: DefineInstanceNodeChildHierarchyLevelProps & { viewType: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
     const childCategoryIds = await this.#idsProvider.getModelCategoryIds(modelIds);
 
-    const { categoryClass } = getClassesByView(viewType);
+    const { categoryClass } = getClassesByPerspective(viewType);
     const categoryFilterClauses = await createFilterClauses({
       filter: instanceFilter,
       contentClass: { fullName: categoryClass, alias: "this" },
@@ -367,7 +367,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
       return this.createElementChildrenQuery(props);
     }
 
-    const { elementClass, modelClass } = getClassesByView(viewType);
+    const { elementClass, modelClass } = getClassesByPerspective(viewType);
     return Promise.all(
       getElementsSelectProps({ modelClass, elementClass }).map(async ({ selectProps, whereClause }) => {
         const instanceFilterClauses = await createFilterClauses({

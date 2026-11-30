@@ -10,7 +10,7 @@ import { EmptyTreeContent, NoSearchMatches, SearchUnknownError, TooManySearchMat
 import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js";
 import { useCachedVisibility } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import { useGuid } from "../../shared/internal/hooks/UseGuid.js";
-import { getClassesByView, mergeWithDefaults, stableStringify } from "../../shared/internal/Utils.js";
+import { getClassesByPerspective, mergeWithDefaults, stableStringify } from "../../shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "./CategoriesTreeDefinition.js";
 import { CategoriesTreeIcon } from "./CategoriesTreeIcon.js";
 import { CategoriesTreeIdsProvider } from "./internal/CategoriesTreeIdsProvider.js";
@@ -189,7 +189,7 @@ function useCategoriesCachedVisibility(props: {
     idsProvider,
     createSearchResultsTree: useCallback(
       async (filteredTreeProps: CreateSearchResultsTreeProps<CategoriesTreeIdsProvider>) =>
-        createSearchResultsTree({ ...filteredTreeProps, viewClasses: getClassesByView(viewType) }),
+        createSearchResultsTree({ ...filteredTreeProps, viewClasses: getClassesByPerspective(viewType) }),
       [viewType],
     ),
     createTreeSpecificVisibilityHandler: useCallback(
@@ -224,7 +224,7 @@ function createTreeSpecificVisibilityHandler(
 }
 
 async function createSearchResultsTree(
-  props: CreateSearchResultsTreeProps<CategoriesTreeIdsProvider> & { viewClasses: ReturnType<typeof getClassesByView> },
+  props: CreateSearchResultsTreeProps<CategoriesTreeIdsProvider> & { viewClasses: ReturnType<typeof getClassesByPerspective> },
 ): Promise<SearchResultsTree<CategoriesTreeSearchTargets>> {
   const { searchPaths, imodelAccess, idsProvider, viewClasses } = props;
   return createCategoriesSearchResultsTree({
@@ -249,8 +249,8 @@ function useCategoriesTreeIdsProvider({
   const { getSharedIdsProvider, getIdsProvider } = useSharedTreeContext();
 
   const sharedIdsProvider = getSharedIdsProvider({
-    type: activeViewType,
-    elementClassName: getClassesByView(activeViewType).elementClass,
+    perspective: activeViewType,
+    elementClassName: getClassesByPerspective(activeViewType).elementClass,
     excludedElementClassNames,
     imodel,
   });

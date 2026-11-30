@@ -184,7 +184,7 @@ export function createAccessAndIdsProvider({
   const sharedIdsProvider = new SharedIdsProvider({
     queryExecutor: imodelAccess,
     elementClassName: CLASS_NAME_GeometricElement3d,
-    type: "3d",
+    perspective: "3d",
     excludedElementClassNames: hierarchyConfig.elements?.excludedClasses,
   });
   const idsProvider = new ClassificationsTreeIdsProvider({

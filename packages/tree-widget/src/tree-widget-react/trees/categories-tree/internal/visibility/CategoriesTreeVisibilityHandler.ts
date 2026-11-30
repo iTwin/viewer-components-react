@@ -8,7 +8,7 @@ import { assert, Guid } from "@itwin/core-bentley";
 import { HierarchyVisibilityHandlerImpl } from "../../../../shared/internal/hooks/UseCachedVisibility.js";
 import { fromWithRelease } from "../../../../shared/internal/Rxjs.js";
 import { createVisibilityStatus } from "../../../../shared/internal/Tooltip.js";
-import { getClassesByView } from "../../../../shared/internal/Utils.js";
+import { getClassesByPerspective } from "../../../../shared/internal/Utils.js";
 import { mergeVisibilityStatuses } from "../../../../shared/internal/VisibilityUtils.js";
 import { CategoriesTreeNodeInternal } from "../CategoriesTreeNodeInternal.js";
 import { CategoriesTreeVisibilityHelper } from "./CategoriesTreeVisibilityHelper.js";
@@ -331,7 +331,7 @@ export function createCategoriesTreeVisibilityHandler(props: {
       if (!searchPaths) {
         return undefined;
       }
-      const { categoryClass, elementClass, modelClass } = getClassesByView(props.viewport.viewType === "2d" ? "2d" : "3d");
+      const { categoryClass, elementClass, modelClass } = getClassesByPerspective(props.viewport.viewType === "2d" ? "2d" : "3d");
       return createCategoriesSearchResultsTree({
         idsProvider,
         searchPaths,

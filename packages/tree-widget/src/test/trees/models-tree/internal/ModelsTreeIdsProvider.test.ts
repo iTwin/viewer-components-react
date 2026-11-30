@@ -16,7 +16,7 @@ describe("ModelsTreeIdsProvider", () => {
   function createIdsProvider(queryHandler: (query: string) => any[]) {
     const iModel = createIModelMock({ queryHandler });
     const queryExecutor = createLimitingECSqlQueryExecutor(createECSqlQueryExecutor(iModel), "unbounded");
-    const sharedIdsProvider = new SharedIdsProvider({ queryExecutor, elementClassName: defaultHierarchyConfiguration.elements.baseClass, type: "3d" });
+    const sharedIdsProvider = new SharedIdsProvider({ queryExecutor, elementClassName: defaultHierarchyConfiguration.elements.baseClass, perspective: "3d" });
     const idsProvider = new ModelsTreeIdsProvider({
       queryExecutor,
       sharedIdsProvider,

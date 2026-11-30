@@ -8,11 +8,11 @@ import { assert } from "@itwin/core-bentley";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
 import { useCategoriesTree } from "@itwin/tree-widget-react";
 import {
-  SharedIdsProvider,
   CategoriesTreeDefinition,
   CategoriesTreeIdsProvider,
   createCategoriesTreeVisibilityHandler,
   defaultCategoriesTreeHierarchyConfiguration,
+  SharedIdsProvider,
   SharedTreeContextProvider,
 } from "@itwin/tree-widget-react/internal";
 import { act, renderHook } from "@testing-library/react";
@@ -129,7 +129,7 @@ describe("categories tree", () => {
         viewport,
         ...testData,
       });
-      const sharedIdsProvider = new SharedIdsProvider({ elementClassName: "BisCore.GeometricElement3d", type: "3d", queryExecutor: imodelAccess });
+      const sharedIdsProvider = new SharedIdsProvider({ elementClassName: "BisCore.GeometricElement3d", perspective: "3d", queryExecutor: imodelAccess });
       const idsProvider = new CategoriesTreeIdsProvider({ queryExecutor: imodelAccess, type: "3d", sharedIdsProvider });
       const handler = createCategoriesTreeVisibilityHandler({
         imodelAccess,
@@ -244,7 +244,7 @@ describe("categories tree", () => {
         };
         const sharedIdsProvider = new SharedIdsProvider({
           elementClassName: "BisCore.GeometricElement3d",
-          type: "3d",
+          perspective: "3d",
           queryExecutor: imodelAccess,
           excludedElementClassNames: hierarchyConfig.elements.nodes === "include" ? hierarchyConfig.elements.excludedClasses : [],
         });

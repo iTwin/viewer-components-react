@@ -9,7 +9,7 @@ import { CLASS_NAME_DefinitionContainer, CLASS_NAME_Model, CLASS_NAME_SubCategor
 import { catchBeSQLiteInterrupts } from "../../../shared/internal/hooks/UseErrorState.js";
 import { SharedIdsProviderImpl } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import { fromWithRelease, toVoidPromise } from "../../../shared/internal/Rxjs.js";
-import { createWhereClause, getClassesByView, getOrCreate } from "../../../shared/internal/Utils.js";
+import { createWhereClause, getClassesByPerspective, getOrCreate } from "../../../shared/internal/Utils.js";
 
 import type { Observable } from "rxjs";
 import type { GuidString, Id64Arg, Id64Array, Id64String } from "@itwin/core-bentley";
@@ -69,7 +69,7 @@ export class CategoriesTreeIdsProvider extends SharedIdsProviderImpl {
   constructor(props: CategoriesTreeIdsProviderProps) {
     super(props);
     this.#queryExecutor = props.queryExecutor;
-    const { categoryClass, elementClass } = getClassesByView(props.type);
+    const { categoryClass, elementClass } = getClassesByPerspective(props.type);
     this.#categoryClass = categoryClass;
     this.#categoryElementClass = elementClass;
     this.#componentId = Guid.createValue();

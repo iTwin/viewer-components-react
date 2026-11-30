@@ -63,7 +63,7 @@ export function createModelsTreeProvider({
   const sharedIdsProvider = new SharedIdsProvider({
     queryExecutor: createdImodelAccess,
     elementClassName: config.elements.baseClass,
-    type: "3d",
+    perspective: "3d",
     excludedElementClassNames: config.elements.excludedClasses,
   });
   const createdIdsProvider =
@@ -322,7 +322,7 @@ export function createAccessAndIdsProvider({
   const sharedIdsProvider = new SharedIdsProvider({
     queryExecutor: imodelAccess,
     elementClassName: mergedConfig.elements.baseClass,
-    type: "3d",
+    perspective: "3d",
     excludedElementClassNames: mergedConfig.elements.excludedClasses,
   });
   const idsProvider = new ModelsTreeIdsProvider({

@@ -12,7 +12,7 @@ import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
 import { CLASS_NAME_DefinitionModel, CLASS_NAME_SubCategory } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { getClassesByView, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
+import { getClassesByPerspective, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "../../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
 import { createCategoriesTreeVisibilityHandler } from "../../../../tree-widget-react/trees/categories-tree/internal/visibility/CategoriesTreeVisibilityHandler.js";
 import { buildIModel } from "../../../IModelUtils.js";
@@ -24,7 +24,7 @@ import {
   createDefinitionContainerHierarchyNode,
   createElementHierarchyNode,
   createSubCategoryHierarchyNode,
-  getInsertFunctionByViewType,
+  getInsertFunctionByPerspective,
   validateCategoriesTreeHierarchyVisibility,
 } from "./Utils.js";
 
@@ -61,8 +61,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
     TestUtils.terminate();
   });
 
-  ["2d" as const, "3d" as const].forEach((viewType) => {
-    const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByViewType(viewType);
+  ["2d" as const, "3d" as const].forEach((perspective) => {
+    const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByPerspective(perspective);
 
     function createProvider(props: {
       idsProvider: CategoriesTreeIdsProvider;
@@ -71,13 +71,13 @@ describe("CategoriesTreeVisibilityHandler", () => {
       hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
     }) {
       return createIModelHierarchyProvider({
-        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, viewType }),
+        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, viewType: perspective }),
         imodelAccess: props.imodelAccess,
         ...(props.searchPaths ? { search: { paths: props.searchPaths } } : undefined),
       });
     }
 
-    describe(`${viewType} view`, () => {
+    describe(`${perspective} perspective`, () => {
       describe("search nodes", () => {
         async function createFilteredVisibilityTestData({
           imodelConnection,
@@ -104,7 +104,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
           const viewport = createTreeWidgetTestingViewport({
             iModel: imodelConnection,
-            viewType,
+            viewType: perspective,
             visibleByDefault,
             subCategoriesOfCategories,
           });
@@ -165,10 +165,10 @@ describe("CategoriesTreeVisibilityHandler", () => {
               categories: { withoutElements: "include" },
             },
           });
-          const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, viewType });
+          const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, perspective });
           const viewport = createTreeWidgetTestingViewport({
             iModel: imodelConnection,
-            viewType,
+            viewType: perspective,
             visibleByDefault: true,
             subCategoriesOfCategories: [
               {
@@ -241,7 +241,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -399,7 +399,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -780,7 +780,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -864,7 +864,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             await visibilityHandlerWithSearchPaths.changeVisibility(
               createElementHierarchyNode({
                 elementId: parentElement.id,
-                parentKeys: [category, { type: "class-grouping", className: getClassesByView(viewType).elementClass }],
+                parentKeys: [category, { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass }],
                 modelId: elementsModel.id,
                 categoryId: category.id,
                 search: { isSearchTarget: true, childrenTargetPaths: [{ identifier: childElement, children: [{ identifier: childOfChild1 }] }] },
@@ -911,9 +911,9 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 elementId: childElement.id,
                 parentKeys: [
                   category,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                   parentElement,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                 ],
                 modelId: elementsModel.id,
                 categoryId: category.id,
@@ -961,11 +961,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 elementId: childOfChild1.id,
                 parentKeys: [
                   category,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                   parentElement,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                   childElement,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                 ],
                 modelId: elementsModel.id,
                 categoryId: category.id,
@@ -1052,7 +1052,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -1326,7 +1326,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -1569,7 +1569,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -1913,7 +1913,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {

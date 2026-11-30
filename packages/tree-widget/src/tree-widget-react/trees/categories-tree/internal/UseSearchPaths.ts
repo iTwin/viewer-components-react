@@ -10,7 +10,7 @@ import { HierarchyNodeIdentifier, HierarchySearchTree } from "@itwin/presentatio
 import { useTelemetryContext } from "../../../shared/contexts/TelemetryContext.js";
 import { CLASS_NAME_DefinitionContainer, CLASS_NAME_SubCategory } from "../../../shared/internal/ClassNameDefinitions.js";
 import { toVoidPromise } from "../../../shared/internal/Rxjs.js";
-import { getClassesByView, getOrCreate } from "../../../shared/internal/Utils.js";
+import { getClassesByPerspective, getOrCreate } from "../../../shared/internal/Utils.js";
 import { SearchLimitExceededError } from "../../../shared/TreeErrors.js";
 import { CategoriesTreeDefinition } from "../CategoriesTreeDefinition.js";
 
@@ -88,7 +88,7 @@ export function useSearchPaths({
         }
         const paths = builder.getTree();
         onSearchPathsChanged(paths);
-        const { elementClass, modelClass } = getClassesByView(viewType);
+        const { elementClass, modelClass } = getClassesByPerspective(viewType);
         onCategoriesFiltered?.(
           await getCategoriesFromPaths({ trees: paths, idsProvider, elementClassName: elementClass, modelsClassName: modelClass, hierarchyConfig }),
         );

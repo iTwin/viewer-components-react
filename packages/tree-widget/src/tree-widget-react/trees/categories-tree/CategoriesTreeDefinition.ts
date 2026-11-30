@@ -39,7 +39,7 @@ import {
   createExcludedClassesClause,
   createIdsSelector,
   createWhereClause,
-  getClassesByView,
+  getClassesByPerspective,
   getOptimalBatchSize,
   getOrCreate,
   groupingNodeDataFromChildren,
@@ -188,7 +188,7 @@ export class CategoriesTreeDefinition implements HierarchyDefinition {
     this.#iModelAccess = props.imodelAccess;
     this.#idsProvider = props.idsProvider;
     this.#hierarchyConfig = props.hierarchyConfig;
-    const { categoryClass, elementClass, modelClass } = getClassesByView(props.viewType);
+    const { categoryClass, elementClass, modelClass } = getClassesByPerspective(props.viewType);
     this.#categoryClass = categoryClass;
     this.#categoryElementClass = elementClass;
     this.#categoryModelClass = modelClass;
@@ -1281,7 +1281,7 @@ function createInstanceKeyPathsFromInstanceLabel(
   },
 ) {
   const { idsProvider, label, viewType, labelsFactory, limit, imodelAccess, componentId, componentName, hierarchyConfig } = props;
-  const { categoryClass, elementClass } = getClassesByView(viewType);
+  const { categoryClass, elementClass } = getClassesByPerspective(viewType);
 
   const adjustedLabel = label.replace(/[%_\\]/g, "\\$&");
 
@@ -1569,7 +1569,7 @@ export function createGeometricElementInstanceKeyPaths(props: {
 }): Observable<{ path: HierarchyNodeIdentifiersPath; target: Id64String }> {
   const separator = ";";
   const { targetItems, chunkIndex, componentId, componentName, idsProvider, queryExecutor, viewType, excludedElementClassNames } = props;
-  const { categoryClass, elementClass, modelClass } = getClassesByView(viewType);
+  const { categoryClass, elementClass, modelClass } = getClassesByPerspective(viewType);
   if (targetItems.length === 0) {
     return EMPTY;
   }
@@ -1667,7 +1667,7 @@ export function createCategoriesSearchPaths(props: {
 }): Observable<{ path: HierarchyNodeIdentifiersPath; target: Id64String }> {
   const separator = ";";
   const { targetCategoryIds, componentId, componentName, idsProvider, queryExecutor, viewType, excludedElementClassNames } = props;
-  const { categoryClass, elementClass, modelClass } = getClassesByView(viewType);
+  const { categoryClass, elementClass, modelClass } = getClassesByPerspective(viewType);
   if (targetCategoryIds.length === 0) {
     return EMPTY;
   }

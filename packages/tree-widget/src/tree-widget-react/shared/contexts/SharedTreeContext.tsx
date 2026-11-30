@@ -37,11 +37,12 @@ export function SharedTreeContextProvider({ children }: PropsWithChildren) {
   const { getIdsProvider } = useIdsProvider();
   const [cancelChangesInProgress] = useState(() => new Subject<void>());
   const getSharedIdsProvider = useCallback(
-    ({ elementClassName, type, imodel, excludedElementClassNames }: Omit<SharedIdsProviderProps, "queryExecutor"> & { imodel: IModelConnection }) => {
+    ({ elementClassName, perspective, imodel, excludedElementClassNames }: Omit<SharedIdsProviderProps, "queryExecutor"> & { imodel: IModelConnection }) => {
       return getIdsProvider({
         imodel,
-        idsProviderKey: `${type}-${elementClassName}-${[...(excludedElementClassNames ?? [])].sort().join(",")}-SharedIdsProvider`,
-        createIdsProvider: () => new SharedIdsProvider({ elementClassName, type, excludedElementClassNames, queryExecutor: createECSqlQueryExecutor(imodel) }),
+        idsProviderKey: `${perspective}-${elementClassName}-${[...(excludedElementClassNames ?? [])].sort().join(",")}-SharedIdsProvider`,
+        createIdsProvider: () =>
+          new SharedIdsProvider({ elementClassName, perspective, excludedElementClassNames, queryExecutor: createECSqlQueryExecutor(imodel) }),
       });
     },
     [getIdsProvider],

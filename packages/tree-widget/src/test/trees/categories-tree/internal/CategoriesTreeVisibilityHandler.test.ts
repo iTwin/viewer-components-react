@@ -12,7 +12,7 @@ import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
 import { CLASS_NAME_DefinitionModel } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { getClassesByView, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
+import { getClassesByPerspective, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "../../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
 import { createCategoriesTreeVisibilityHandler } from "../../../../tree-widget-react/trees/categories-tree/internal/visibility/CategoriesTreeVisibilityHandler.js";
 import { buildIModel } from "../../../IModelUtils.js";
@@ -26,7 +26,7 @@ import {
   createElementHierarchyNode,
   createModelHierarchyNode,
   createSubCategoryHierarchyNode,
-  getInsertFunctionByViewType,
+  getInsertFunctionByPerspective,
   setupInitialDisplayState,
   validateCategoriesTreeHierarchyVisibility,
 } from "./Utils.js";
@@ -66,8 +66,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
     TestUtils.terminate();
   });
 
-  ["2d" as const, "3d" as const].forEach((viewType) => {
-    const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByViewType(viewType);
+  ["2d" as const, "3d" as const].forEach((perspective) => {
+    const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByPerspective(perspective);
     function createProvider(props: {
       idsProvider: CategoriesTreeIdsProvider;
       imodelAccess: ReturnType<typeof createIModelAccess>;
@@ -75,7 +75,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
       hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
     }) {
       return createIModelHierarchyProvider({
-        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, viewType }),
+        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, viewType: perspective }),
         imodelAccess: props.imodelAccess,
         ...(props.searchPaths ? { search: { paths: props.searchPaths } } : undefined),
       });
@@ -100,7 +100,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
         defaults: defaultHierarchyConfiguration,
         overrides: restProps.hierarchyConfig,
       });
-      const viewport = createTreeWidgetTestingViewport({ iModel: imodelConnection, subCategoriesOfCategories, viewType, visibleByDefault });
+      const viewport = createTreeWidgetTestingViewport({ iModel: imodelConnection, subCategoriesOfCategories, viewType: perspective, visibleByDefault });
       const handler = createCategoriesTreeVisibilityHandler({
         viewport,
         idsProvider,
@@ -120,11 +120,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
         },
       };
     }
-    describe(`${viewType} view`, () => {
+    describe(`${perspective} perspective`, () => {
       let datasets: Awaited<ReturnType<typeof createDatasets>>;
 
       beforeAll(async () => {
-        datasets = await createDatasets(viewType);
+        datasets = await createDatasets(perspective);
       });
 
       afterAll(async () => {
@@ -879,7 +879,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, viewType });
+              const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, perspective });
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: [keys.subCategory.id, keys.subCategory2.id] }],
@@ -1480,7 +1480,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
               beforeAll(async () => {
                 const { imodelConnection, ...ids } = await createIModel();
                 iModel = imodelConnection;
-                accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: iModel, viewType });
+                accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: iModel, perspective });
                 createdIds = ids;
               });
 
@@ -2104,7 +2104,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           using visibilityTestData = await createVisibilityTestData({
             imodelConnection,
-            hierarchyConfig: { elements: { nodes: "include", excludedClasses: [getClassesByView(viewType).elementClass] } },
+            hierarchyConfig: { elements: { nodes: "include", excludedClasses: [getClassesByPerspective(perspective).elementClass] } },
             idsProvider,
             imodelAccess,
           });
@@ -2146,9 +2146,9 @@ describe("CategoriesTreeVisibilityHandler", () => {
   });
 });
 
-async function createDatasets(viewType: "2d" | "3d") {
+async function createDatasets(perspective: "2d" | "3d") {
   const imodels: IModelConnection[] = [];
-  const { insertElementsModel, insertModeledElement, insertCategory, insertElement, insertElementsSubModel } = getInsertFunctionByViewType(viewType);
+  const { insertElementsModel, insertModeledElement, insertCategory, insertElement, insertElementsSubModel } = getInsertFunctionByPerspective(perspective);
 
   return {
     [Symbol.asyncDispose]: async () => Promise.all(imodels.map(async (imodel) => imodel.close())),
@@ -2172,7 +2172,7 @@ async function createDatasets(viewType: "2d" | "3d") {
         }),
       );
       imodels.push(imodelConnection);
-      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, viewType }) };
+      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, perspective }) };
     })(),
     ["unrelatedDefContainers"]: await (async () => {
       const { imodelConnection, ...keys } = await buildIModel(async (imodel) =>
@@ -2217,7 +2217,7 @@ async function createDatasets(viewType: "2d" | "3d") {
         }),
       );
       imodels.push(imodelConnection);
-      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, viewType }) };
+      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, perspective }) };
     })(),
     ["siblingCategories"]: await (async () => {
       const { imodelConnection, ...keys } = await buildIModel(async (imodel) =>
@@ -2257,7 +2257,7 @@ async function createDatasets(viewType: "2d" | "3d") {
         }),
       );
       imodels.push(imodelConnection);
-      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, viewType }) };
+      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, perspective }) };
     })(),
     ["elementsModels"]: await (async () => {
       const { imodelConnection, ...keys } = await buildIModel(async (imodel) =>
@@ -2281,7 +2281,7 @@ async function createDatasets(viewType: "2d" | "3d") {
         }),
       );
       imodels.push(imodelConnection);
-      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, viewType }) };
+      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, perspective }) };
     })(),
     ["intermediateCategories"]: await (async () => {
       const { imodelConnection, ...keys } = await buildIModel(async (imodel) =>
@@ -2295,7 +2295,7 @@ async function createDatasets(viewType: "2d" | "3d") {
         }),
       );
       imodels.push(imodelConnection);
-      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, viewType }) };
+      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, perspective }) };
     })(),
     ["subModelIntermediateCategories"]: await (async () => {
       const { imodelConnection, ...keys } = await buildIModel(async (imodel) =>
@@ -2314,7 +2314,7 @@ async function createDatasets(viewType: "2d" | "3d") {
         }),
       );
       imodels.push(imodelConnection);
-      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, viewType }) };
+      return { imodelConnection, keys, ...createAccessAndIdsProvider({ imodelConnection, perspective }) };
     })(),
   };
 }

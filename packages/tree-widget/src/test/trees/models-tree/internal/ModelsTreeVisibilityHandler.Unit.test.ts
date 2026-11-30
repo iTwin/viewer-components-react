@@ -45,7 +45,7 @@ describe("ModelsTreeVisibilityHandler", () => {
     const sharedIdsProvider = new SharedIdsProvider({
       queryExecutor,
       elementClassName: resolvedHierarchyConfig.elements.baseClass,
-      type: "3d",
+      perspective: "3d",
     });
     const idsProvider = new ModelsTreeIdsProvider({
       queryExecutor,

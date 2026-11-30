@@ -11,7 +11,7 @@ import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js
 import { useTelemetryContext } from "../../shared/contexts/TelemetryContext.js";
 import { useCachedVisibility } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import { useGuid } from "../../shared/internal/hooks/UseGuid.js";
-import { getClassesByView, stableStringify } from "../../shared/internal/Utils.js";
+import { getClassesByPerspective, stableStringify } from "../../shared/internal/Utils.js";
 import { SearchLimitExceededError } from "../../shared/TreeErrors.js";
 import { ClassificationsTreeComponent } from "./ClassificationsTreeComponent.js";
 import { ClassificationsTreeIcon } from "./ClassificationsTreeIcon.js";
@@ -283,8 +283,8 @@ export function getClassificationsTreeIdsProvider({
     createIdsProvider: () =>
       new ClassificationsTreeIdsProvider({
         sharedIdsProvider: getSharedIdsProvider({
-          type: "3d",
-          elementClassName: getClassesByView("3d").elementClass,
+          perspective: "3d",
+          elementClassName: getClassesByPerspective("3d").elementClass,
           excludedElementClassNames: hierarchyConfig.elements?.excludedClasses,
           imodel,
         }),

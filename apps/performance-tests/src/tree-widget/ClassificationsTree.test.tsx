@@ -7,10 +7,10 @@ import { describe, expect } from "vitest";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
 import { ClassificationsTreeNode, useClassificationsTree } from "@itwin/tree-widget-react";
 import {
-  SharedIdsProvider,
   ClassificationsTreeDefinition,
   ClassificationsTreeIdsProvider,
   createClassificationsTreeVisibilityHandler,
+  SharedIdsProvider,
   SharedTreeContextProvider,
 } from "@itwin/tree-widget-react/internal";
 import { act, renderHook } from "@testing-library/react";
@@ -145,7 +145,7 @@ describe("classifications tree", () => {
         const sharedIdsProvider = new SharedIdsProvider({
           queryExecutor: imodelAccess,
           elementClassName: "BisCore.GeometricElement3d",
-          type: "3d",
+          perspective: "3d",
           excludedElementClassNames: hierarchyConfig.elements.excludedClasses,
         });
         const idsProvider = new ClassificationsTreeIdsProvider({
