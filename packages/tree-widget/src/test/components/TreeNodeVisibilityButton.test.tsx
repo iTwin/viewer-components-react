@@ -21,13 +21,15 @@ const pendingState = { isLoading: true } satisfies TreeItemVisibilityButtonState
 const node = createTreeNode();
 const treeItem = page.getByRole("treeitem");
 
-interface RenderTreeProps extends Partial<VisibilityContext> {
+interface TestTreeProps extends Partial<VisibilityContext> {
   attributes?: TreeActionBaseAttributes;
   otherActions?: ReactElement[];
 }
 
-/** Creates a single tree item with an inline `VisibilityAction`. The visibility context is provided only when `getVisibilityButtonState` is given. */
-function createTree({ getVisibilityButtonState, onVisibilityButtonClick = vi.fn(), attributes, otherActions = [] }: RenderTreeProps = {}) {
+const noopVisibilityButtonClick = () => {};
+
+/** A single tree item with an inline `VisibilityAction`. The visibility context is provided only when `getVisibilityButtonState` is given. */
+function TestTree({ getVisibilityButtonState, onVisibilityButtonClick = noopVisibilityButtonClick, attributes, otherActions = [] }: TestTreeProps) {
   const tree = (
     <Tree.Root>
       <Tree.Item
@@ -49,10 +51,10 @@ function createTree({ getVisibilityButtonState, onVisibilityButtonClick = vi.fn(
   );
 }
 
-/** Renders the tree from `createTree` with theme. The returned `rerender` takes the same props. */
-async function renderTree(props?: RenderTreeProps) {
-  const result = await renderWithTheme(createTree(props));
-  return { ...result, rerender: async (newProps?: RenderTreeProps) => result.rerender(createTree(newProps)) };
+/** Renders `TestTree` with theme. The returned `rerender` takes the same props. */
+async function renderTree(props: TestTreeProps = {}) {
+  const result = await renderWithTheme(<TestTree {...props} />);
+  return { ...result, rerender: async (newProps: TestTreeProps = {}) => result.rerender(<TestTree {...newProps} />) };
 }
 
 const visibilityStates = ["visible", "partial", "hidden"] as const;
