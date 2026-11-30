@@ -65,7 +65,7 @@ test.describe("Models tree", () => {
     const pipeSupportNode = locateNode(treeWidget, "PipeSupport");
     await expandNode(page, pipeSupportNode);
 
-    const hangerRodNode = locateNode(treeWidget, "Hanger Rod");
+    const hangerRodNode = locateNode(treeWidget, "Hanger Rod", 3);
     await expandNode(page, hangerRodNode);
 
     // Wait for the expanded branch to show its resolved visibility actions.
