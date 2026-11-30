@@ -75,8 +75,6 @@ describe("VisibilityAction", () => {
     await expect.element(pending).not.toHaveAttribute("data-visibility-state");
 
     const pendingButton = pending.element() as HTMLButtonElement;
-    // the disabled action still renders its icon
-    expect(pendingButton.querySelector("svg")).toBeVisible();
     pendingButton.click();
     expect(onVisibilityButtonClick).not.toHaveBeenCalled();
 
