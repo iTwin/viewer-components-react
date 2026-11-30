@@ -66,22 +66,22 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
           {
             parentInstancesNodePredicate: CLASS_NAMES.GeometricModel3d,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createGeometricModelChildrenQuery({ ...requestProps, viewType: "3d" }),
+              this.createGeometricModelChildrenQuery({ ...requestProps, perspective: "3d" }),
           },
           {
             parentInstancesNodePredicate: CLASS_NAMES.GeometricModel2d,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createGeometricModelChildrenQuery({ ...requestProps, viewType: "2d" }),
+              this.createGeometricModelChildrenQuery({ ...requestProps, perspective: "2d" }),
           },
           {
             parentInstancesNodePredicate: CLASS_NAMES.SpatialCategory,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createCategoryChildrenQuery({ ...requestProps, viewType: "3d" }),
+              this.createCategoryChildrenQuery({ ...requestProps, perspective: "3d" }),
           },
           {
             parentInstancesNodePredicate: CLASS_NAMES.DrawingCategory,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createCategoryChildrenQuery({ ...requestProps, viewType: "2d" }),
+              this.createCategoryChildrenQuery({ ...requestProps, perspective: "2d" }),
           },
           {
             parentInstancesNodePredicate: CLASS_NAMES.Model,
@@ -268,13 +268,13 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
   private async createGeometricModelChildrenQuery({
     parentNodeInstanceIds: modelIds,
     instanceFilter,
-    viewType,
+    perspective,
     createSelectClause,
     createFilterClauses,
-  }: DefineInstanceNodeChildHierarchyLevelProps & { viewType: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
+  }: DefineInstanceNodeChildHierarchyLevelProps & { perspective: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
     const childCategoryIds = await this.#idsProvider.getModelCategoryIds(modelIds);
 
-    const { categoryClass } = getClassesByPerspective(viewType);
+    const { categoryClass } = getClassesByPerspective(perspective);
     const categoryFilterClauses = await createFilterClauses({
       filter: instanceFilter,
       contentClass: { fullName: categoryClass, alias: "this" },
@@ -347,8 +347,10 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     return defs;
   }
 
-  private async createCategoryChildrenQuery(props: DefineInstanceNodeChildHierarchyLevelProps & { viewType: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
-    const { parentNodeInstanceIds: categoryIds, parentNode, instanceFilter, viewType, createSelectClause, createFilterClauses } = props;
+  private async createCategoryChildrenQuery(
+    props: DefineInstanceNodeChildHierarchyLevelProps & { perspective: "2d" | "3d" },
+  ): Promise<HierarchyLevelDefinition> {
+    const { parentNodeInstanceIds: categoryIds, parentNode, instanceFilter, perspective, createSelectClause, createFilterClauses } = props;
     const modelIds = parseIdsSelectorResult(parentNode.extendedData?.modelIds);
 
     // We only want to handle a category added as a child of `GeometricModel2d` or `GeometricModel3d`.
@@ -357,7 +359,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
       return this.createElementChildrenQuery(props);
     }
 
-    const { elementClass, modelClass } = getClassesByPerspective(viewType);
+    const { elementClass, modelClass } = getClassesByPerspective(perspective);
     return Promise.all(
       getElementsSelectProps({ modelClass, elementClass }).map(async ({ selectProps, whereClause }) => {
         const instanceFilterClauses = await createFilterClauses({
