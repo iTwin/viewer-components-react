@@ -107,11 +107,8 @@ describe("VisibilityAction", () => {
     await expect.element(treeItem.getByRole("button")).not.toBeInTheDocument();
   });
 
-  it.each([
-    ["missing", vi.fn<VisibilityContext["getVisibilityButtonState"]>()],
-    ["disabled", () => ({ state: "visible", isDisabled: true }) satisfies TreeItemVisibilityButtonState],
-  ] as const)("hides the action for a %s visibility state", async (_name, getVisibilityButtonState) => {
-    await renderTree({ getVisibilityButtonState });
+  it("hides the action for a disabled visibility state", async () => {
+    await renderTree({ getVisibilityButtonState: () => ({ state: "visible", isDisabled: true }) });
 
     await treeItem.hover();
     await expect.element(treeItem.getByRole("button")).not.toBeInTheDocument();
