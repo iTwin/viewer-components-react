@@ -165,7 +165,7 @@ test.describe("Models tree", () => {
 
     // enable instances focus and select a node
     await page.getByRole("button", { name: "Enable Instance Focus" }).click();
-    const pipeSupportNode = locateNode(treeWidget, "PipeSupport");
+    const pipeSupportNode = locateNode(treeWidget, "PipeSupport", 2);
     await pipeSupportNode.click();
 
     // wait for non selected node to no longer be visible
