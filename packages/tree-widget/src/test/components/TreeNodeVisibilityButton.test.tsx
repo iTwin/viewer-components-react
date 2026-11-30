@@ -85,7 +85,7 @@ describe("VisibilityAction", () => {
       otherActions: [<TreeActionBase key="filter" variant="inline" label="Filter" icon={filterSvg} />],
     });
 
-    (treeItem.element() as HTMLElement).focus();
+    await treeItem.click();
     await expect.element(treeItem).toHaveFocus();
     const pending = treeItem.getByRole("button", { name: determiningLabel });
     await expect.element(pending).toHaveAttribute("aria-disabled", "true");
