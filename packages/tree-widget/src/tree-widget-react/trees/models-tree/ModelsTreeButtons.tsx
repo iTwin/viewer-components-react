@@ -95,7 +95,7 @@ function useAvailableModels(imodel: IModelConnection): { models: ModelInfo[]; is
   useEffect(() => {
     const getModels = async () => {
       try {
-        setAvailableModels({ models: await firstValueFrom(sharedIdsProvider.getAllModelsOfPerspective()), isLoaded: true });
+        setAvailableModels({ models: await firstValueFrom(sharedIdsProvider.models.getAllModelsOfPerspective()), isLoaded: true });
       } catch {
         setAvailableModels({ models: [], isLoaded: true });
       }
@@ -290,9 +290,9 @@ async function getCategoryInfos({
   cancel: Observable<void>;
 }): Promise<CategoryInfosMap | undefined> {
   return firstValueFrom(
-    sharedIdsProvider.getAllCategoriesOfPerspective().pipe(
+    sharedIdsProvider.categories.getAllCategoriesOfPerspective().pipe(
       mergeAll(),
-      mergeMap((categoryId) => forkJoin({ categoryId: of(categoryId), subCategories: sharedIdsProvider.getSubCategories({ categoryId }) })),
+      mergeMap((categoryId) => forkJoin({ categoryId: of(categoryId), subCategories: sharedIdsProvider.subCategories.getSubCategories({ categoryId }) })),
       reduce((acc: CategoryInfosMap, { categoryId, subCategories }) => {
         acc.set(categoryId, subCategories);
         return acc;

@@ -14,12 +14,14 @@ import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { act, renderHook } from "@testing-library/react";
 import { TooManySearchMatches } from "../../../tree-widget-react/shared/components/EmptyTree.js";
 import { SharedTreeContextProvider } from "../../../tree-widget-react/shared/contexts/SharedTreeContext.js";
-import { CLASS_NAME_DefinitionModel } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
 import { getClassesByPerspective } from "../../../tree-widget-react/shared/internal/Utils.js";
+import { SearchLimitExceededError } from "../../../tree-widget-react/shared/TreeErrors.js";
+import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
 import { useCategoriesTree } from "../../../tree-widget-react/trees/categories-tree/UseCategoriesTree.js";
 import { buildIModel } from "../../IModelUtils.js";
-import { createFakeViewport, createIModelAccess } from "../Common.js";
-import { getInsertFunctionByPerspective } from "./internal/Utils.js";
+import { collect, createFakeViewport, createIModelAccess } from "../Common.js";
+import { createAccessAndIdsProvider, getInsertFunctionByPerspective } from "./internal/Utils.js";
 
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { EC, InstanceKey, Props } from "@itwin/presentation-shared";
@@ -107,6 +109,22 @@ describe("Categories tree", () => {
           expect(hook.result.current.treeProps.emptyTreeContent).toMatchObject({ type: TooManySearchMatches, props: { base: "categoriesTree" } });
         }
       });
+
+      it("rejects with tree widget's `SearchLimitExceededError` when label search exceeds the limit", async () => {
+        const { imodelAccess, idsProvider } = createAccessAndIdsProvider({ imodelConnection, perspective: "3d" });
+        const result = collect(
+          CategoriesTreeDefinition.createInstanceKeyPaths({
+            imodelAccess,
+            idsProvider,
+            perspective: "3d",
+            hierarchyConfig: { ...defaultHierarchyConfiguration, elements: { nodes: "include", excludedClasses: [] } },
+            label: "matching element",
+            limit: 2,
+          }),
+        );
+        await expect(result).rejects.toBeInstanceOf(SearchLimitExceededError);
+        await expect(result).rejects.toHaveProperty("limit", 2);
+      });
     });
 
     ["2d" as const, "3d" as const].forEach((perspective) => {
@@ -119,7 +137,7 @@ describe("Categories tree", () => {
             withEditTxn(imodel, (txn) => {
               const elementsModel = insertElementsModel({ txn, codeValue: "m" });
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc", userLabel: "Test" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
               insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
 
@@ -142,7 +160,7 @@ describe("Categories tree", () => {
           await using buildIModelResult = await buildIModel(async (imodel) =>
             withEditTxn(imodel, (txn) => {
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc", userLabel: "Test" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
               return { definitionContainer };
             }),
@@ -163,7 +181,7 @@ describe("Categories tree", () => {
           await using buildIModelResult = await buildIModel(async (imodel) =>
             withEditTxn(imodel, (txn) => {
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc", userLabel: "Test" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
               return { definitionContainer };
             }),
@@ -186,7 +204,7 @@ describe("Categories tree", () => {
             withEditTxn(imodel, (txn) => {
               const elementsModel = insertElementsModel({ txn, codeValue: "m" });
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc", userLabel: "Test" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
               insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
               return { definitionContainer };
@@ -221,14 +239,14 @@ describe("Categories tree", () => {
             withEditTxn(imodel, (txn) => {
               const elementsModel = insertElementsModel({ txn, codeValue: "m" });
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               const definitionContainerChild = insertDefinitionContainer({
                 txn,
                 codeValue: "DefinitionContainerChild",
                 userLabel: "Test",
                 modelId: definitionModel.id,
               });
-              const definitionModelChild = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainerChild.id });
+              const definitionModelChild = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainerChild.id });
               const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModelChild.id });
               insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
 
@@ -256,7 +274,7 @@ describe("Categories tree", () => {
             withEditTxn(imodel, (txn) => {
               const elementsModel = insertElementsModel({ txn, codeValue: "m" });
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc", userLabel: "Test" });
-              insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               const category = insertCategory({ txn, codeValue: "cat" });
               insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
             }),
@@ -278,7 +296,7 @@ describe("Categories tree", () => {
             withEditTxn(imodel, (txn) => {
               const elementsModel = insertElementsModel({ txn, codeValue: "m" });
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               const category = insertCategory({ txn, codeValue: "cat", userLabel: "Test", modelId: definitionModel.id });
               insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
 
@@ -306,7 +324,7 @@ describe("Categories tree", () => {
             withEditTxn(imodel, (txn) => {
               const elementsModel = insertElementsModel({ txn, codeValue: "m" });
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
               insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
               const subCategory1 = insertSubCategory({ txn, codeValue: "SubCategory1", parentCategoryId: category.id, modelId: definitionModel.id });
@@ -510,7 +528,7 @@ describe("Categories tree", () => {
             withEditTxn(imodel, (txn) => {
               const elementsModel = insertElementsModel({ txn, codeValue: "m" });
               const definitionContainer = insertDefinitionContainer({ txn, codeValue: "TestDefinitionContainer" });
-              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+              const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
               const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
               const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
 
@@ -872,7 +890,7 @@ describe("Categories tree", () => {
               withEditTxn(imodel, (txn) => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
                 const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc", userLabel: "TestDC" });
-                const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+                const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
                 const categoryWithElements = insertCategory({ txn, codeValue: "CategoryWithElements", modelId: definitionModel.id });
                 const categoryWithoutElements = insertCategory({ txn, codeValue: "CategoryWithoutElements", modelId: definitionModel.id });
                 insertElement({ txn, modelId: elementsModel.id, categoryId: categoryWithElements.id });

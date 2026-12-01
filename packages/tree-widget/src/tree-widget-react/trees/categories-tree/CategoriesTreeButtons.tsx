@@ -207,13 +207,12 @@ function useCategoriesAndModels(viewport: TreeWidgetViewport): CategoriesAndMode
   const [categoriesAndModels, setCategoriesAndModels] = useState<CategoriesAndModels>({ categories: [], models: [], isLoaded: false });
   const setErrorState = useErrorState();
   const { getSharedIdsProvider } = useSharedTreeContext();
-  const perspective = viewport.viewType === "2d" ? "2d" : "3d";
   const sharedIdsProvider =
     viewport.viewType !== "other"
       ? getSharedIdsProvider({
           imodel: viewport.iModel,
-          perspective,
-          elementClassName: getClassesByPerspective(perspective).elementClass,
+          perspective: viewport.viewType,
+          elementClassName: getClassesByPerspective(viewport.viewType).elementClass,
         })
       : undefined;
   useEffect(() => {
@@ -225,12 +224,14 @@ function useCategoriesAndModels(viewport: TreeWidgetViewport): CategoriesAndMode
       try {
         const result = await firstValueFrom(
           forkJoin({
-            categories: sharedIdsProvider.getAllCategoriesOfPerspective().pipe(
+            categories: sharedIdsProvider.categories.getAllCategoriesOfPerspective().pipe(
               mergeAll(),
-              mergeMap((categoryId) => forkJoin({ categoryId: of(categoryId), subCategories: sharedIdsProvider.getSubCategories({ categoryId }) })),
+              mergeMap((categoryId) =>
+                forkJoin({ categoryId: of(categoryId), subCategories: sharedIdsProvider.subCategories.getSubCategories({ categoryId }) }),
+              ),
               toArray(),
             ),
-            models: sharedIdsProvider.getAllModelsOfPerspective().pipe(map((models) => models.map(({ id }) => id))),
+            models: sharedIdsProvider.models.getAllModelsOfPerspective().pipe(map((models) => models.map(({ id }) => id))),
           }),
         );
         !disposed && setCategoriesAndModels({ ...result, isLoaded: true });
@@ -265,7 +266,7 @@ async function getCategoryInfos({
         if (categoryInfo.subCategoryIds && categoryInfo.subCategoryIds.length > 0) {
           return of({ categoryId: categoryInfo.categoryId, subCategoryIds: categoryInfo.subCategoryIds });
         }
-        return sharedIdsProvider
+        return sharedIdsProvider.subCategories
           .getSubCategories({ categoryId: categoryInfo.categoryId })
           .pipe(map((subCategoryIds) => ({ categoryId: categoryInfo.categoryId, subCategoryIds })));
       }),

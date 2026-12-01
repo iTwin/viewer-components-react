@@ -18,6 +18,7 @@ import type { Observable } from "rxjs";
 import type { HierarchyNode, HierarchySearchTree } from "@itwin/presentation-hierarchies";
 import type { ECSchemaProvider } from "@itwin/presentation-shared";
 import type { AlwaysAndNeverDrawnElementInfoProvider } from "../../../../shared/internal/idsProviders/AlwaysAndNeverDrawnElementInfoProvider.js";
+import type { SharedIdsProvider } from "../../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { SearchResultsTree } from "../../../../shared/internal/visibility/BaseSearchResultsTree.js";
 import type { TreeSpecificVisibilityHandler } from "../../../../shared/internal/visibility/BaseVisibilityHelper.js";
 import type { TreeWidgetViewport } from "../../../../shared/TreeWidgetViewport.js";
@@ -29,6 +30,7 @@ import type { CategoriesTreeSearchTargets } from "./SearchResultsTree.js";
 /** @internal */
 export interface CategoriesTreeVisibilityHandlerProps {
   idsProvider: CategoriesTreeIdsProvider;
+  sharedIdsProvider: SharedIdsProvider;
   viewport: TreeWidgetViewport;
   alwaysAndNeverDrawnElementInfo: AlwaysAndNeverDrawnElementInfoProvider;
   hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
@@ -49,7 +51,7 @@ export class CategoriesTreeVisibilityHandler implements Disposable, TreeSpecific
       viewport: this.#props.viewport,
       idsProvider: this.#props.idsProvider,
       alwaysAndNeverDrawnElementInfo: this.#props.alwaysAndNeverDrawnElementInfo,
-      sharedIdsProvider: constructorProps.idsProvider,
+      sharedIdsProvider: constructorProps.sharedIdsProvider,
       hierarchyConfig: constructorProps.hierarchyConfig,
     });
   }
@@ -174,7 +176,7 @@ export class CategoriesTreeVisibilityHandler implements Disposable, TreeSpecific
       modelId: node.extendedData.modelId,
       categoryId: node.extendedData.categoryId,
       parentElementsPath: node.extendedData.parentElementsPath,
-      computeOnlyOwnStatus: this.#props.idsProvider.canHaveHiddenChildren() || node.children ? undefined : true,
+      computeOnlyOwnStatus: this.#props.sharedIdsProvider.elements.canHaveHiddenChildren() || node.children ? undefined : true,
     });
   }
 
@@ -320,11 +322,12 @@ export class CategoriesTreeVisibilityHandler implements Disposable, TreeSpecific
 export function createCategoriesTreeVisibilityHandler(props: {
   viewport: TreeWidgetViewport;
   idsProvider: CategoriesTreeIdsProvider;
+  sharedIdsProvider: SharedIdsProvider;
   imodelAccess: Pick<ECSchemaProvider, "classDerivesFrom">;
   searchPaths?: HierarchySearchTree[];
   hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
 }) {
-  const { idsProvider, imodelAccess, searchPaths, hierarchyConfig } = props;
+  const { idsProvider, sharedIdsProvider, imodelAccess, searchPaths, hierarchyConfig } = props;
   return new HierarchyVisibilityHandlerImpl<CategoriesTreeSearchTargets>({
     cancelChangesInProgress: new Subject<void>(),
     getSearchResultsTree: (): undefined | Promise<SearchResultsTree<CategoriesTreeSearchTargets>> => {
@@ -345,6 +348,7 @@ export function createCategoriesTreeVisibilityHandler(props: {
       return new CategoriesTreeVisibilityHandler({
         alwaysAndNeverDrawnElementInfo: info,
         idsProvider,
+        sharedIdsProvider,
         viewport,
         hierarchyConfig,
       });

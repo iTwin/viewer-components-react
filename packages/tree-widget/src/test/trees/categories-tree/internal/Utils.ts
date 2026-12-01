@@ -13,14 +13,10 @@ import {
   insertSpatialCategory,
   insertSubModel,
 } from "test-utilities";
-import {
-  CLASS_NAME_DefinitionContainer,
-  CLASS_NAME_Element,
-  CLASS_NAME_SubCategory,
-} from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { SharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
+import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { createSharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import { getClassesByPerspective } from "../../../../tree-widget-react/shared/internal/Utils.js";
-import { CategoriesTreeIdsProvider } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsProvider.js";
+import { createCategoriesTreeIdsProvider } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsProvider.js";
 import { TestSchema } from "../../../IModelUtils.js";
 import { validateHierarchyVisibility } from "../../../shared/VisibilityValidation.js";
 import { createIModelAccess } from "../../Common.js";
@@ -31,8 +27,10 @@ import type { Id64Array, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { ClassGroupingNodeKey, GroupingHierarchyNode, NonGroupingHierarchyNode } from "@itwin/presentation-hierarchies";
 import type { EC, InstanceKey, Props } from "@itwin/presentation-shared";
+import type { SharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import type { ElementId, ModelId } from "../../../../tree-widget-react/shared/internal/Types.js";
 import type { ParentElementsPath } from "../../../../tree-widget-react/shared/internal/Utils.js";
+import type { CategoriesTreeIdsProvider } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsProvider.js";
 import type { IModelAccess } from "../../Common.js";
 import type { TreeWidgetTestingViewport } from "../../TreeUtils.js";
 
@@ -78,7 +76,7 @@ export function createSubCategoryHierarchyNode(props: {
   return {
     key: {
       type: "instances",
-      instanceKeys: [{ className: CLASS_NAME_SubCategory, id: props.id }],
+      instanceKeys: [{ className: CLASS_NAMES.SubCategory, id: props.id }],
     },
     children: false,
     label: "",
@@ -103,7 +101,7 @@ export function createClassGroupingHierarchyNode({
   hasDirectNonSearchTargets?: boolean;
   hasSearchTargetAncestor?: boolean;
 }): GroupingHierarchyNode & { key: ClassGroupingNodeKey } {
-  const className = props.className ?? CLASS_NAME_Element;
+  const className = props.className ?? CLASS_NAMES.Element;
   return {
     key: {
       type: "class-grouping",
@@ -135,7 +133,7 @@ export function createDefinitionContainerHierarchyNode(props: {
   return {
     key: {
       type: "instances",
-      instanceKeys: [{ className: CLASS_NAME_DefinitionContainer, id: props.id }],
+      instanceKeys: [{ className: CLASS_NAMES.DefinitionContainer, id: props.id }],
     },
     children: true,
     label: "",
@@ -261,20 +259,31 @@ export async function validateCategoriesTreeHierarchyVisibility(props: Omit<Prop
   });
 }
 
-export function createAccessAndIdsProvider({ imodelConnection, perspective }: { imodelConnection: IModelConnection; perspective: "2d" | "3d" }): {
+export function createAccessAndIdsProvider({
+  imodelConnection,
+  perspective,
+  excludedElementClassNames,
+}: {
+  imodelConnection: IModelConnection;
+  perspective: "2d" | "3d";
+  excludedElementClassNames?: EC.FullClassNameDotNotation[];
+}): {
   imodelAccess: IModelAccess;
   idsProvider: CategoriesTreeIdsProvider;
+  sharedIdsProvider: SharedIdsProvider;
 } {
   const imodelAccess = createIModelAccess(imodelConnection);
-  const sharedIdsProvider = new SharedIdsProvider({
-    queryExecutor: imodelAccess,
+  const sharedIdsProvider = createSharedIdsProvider({
+    imodelAccess,
     elementClassName: getClassesByPerspective(perspective).elementClass,
+    excludedElementClassNames,
     perspective,
   });
-  const idsProvider = new CategoriesTreeIdsProvider({ queryExecutor: imodelAccess, type: perspective, sharedIdsProvider });
+  const idsProvider = createCategoriesTreeIdsProvider({ imodelAccess, perspective, sharedIdsProvider });
 
   return {
     imodelAccess,
     idsProvider,
+    sharedIdsProvider,
   };
 }
