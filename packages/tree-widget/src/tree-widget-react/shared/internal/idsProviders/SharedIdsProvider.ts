@@ -294,20 +294,6 @@ export class SharedIdsProvider {
     return this.#elementModelCategoriesProvider.getCachedData().pipe(map(({ modelsCategoriesInfo }) => [...modelsCategoriesInfo.keys()]));
   }
 
-  public getPlanProjectionModels(): Observable<Id64Set> {
-    return this.#elementModelCategoriesProvider.getCachedData().pipe(
-      map(({ modelsCategoriesInfo }) => {
-        const result = new Set<ModelId>();
-        for (const [modelId, modelInfo] of modelsCategoriesInfo) {
-          if (modelInfo.isPlanProjectionModel) {
-            result.add(modelId);
-          }
-        }
-        return result;
-      }),
-    );
-  }
-
   public getCategories({
     modelId,
     includeOnlyIfCategoryOfTopMostElement,
