@@ -11,15 +11,15 @@ import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
-import { BaseIdsCache } from "../../../tree-widget-react/shared/internal/caches/BaseIdsCache.js";
 import { CLASS_NAME_DefinitionModel } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { getClassesByView, mergeWithDefaults } from "../../../tree-widget-react/shared/internal/Utils.js";
+import { SharedIdsProvider } from "../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
+import { getClassesByPerspective, mergeWithDefaults } from "../../../tree-widget-react/shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
-import { CategoriesTreeIdsCache } from "../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsCache.js";
+import { CategoriesTreeIdsProvider } from "../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsProvider.js";
 import { buildIModel, insertGeometricModelWithPartition, TestSchema } from "../../IModelUtils.js";
 import { createIModelAccess } from "../Common.js";
 import { NodeValidators, validateHierarchy } from "../HierarchyValidation.js";
-import { createAccessAndCache, getInsertFunctionByViewType } from "./internal/Utils.js";
+import { createAccessAndIdsProvider, getInsertFunctionByPerspective } from "./internal/Utils.js";
 
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { HierarchyProvider } from "@itwin/presentation-hierarchies";
@@ -48,9 +48,10 @@ describe("Categories tree", () => {
       await terminateCore();
     });
 
-    ["2d" as const, "3d" as const].forEach((viewType) => {
-      describe(`${viewType} view`, () => {
-        const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByViewType(viewType);
+    ["2d" as const, "3d" as const].forEach((perspective) => {
+      describe(`${perspective} perspective`, () => {
+        const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } =
+          getInsertFunctionByPerspective(perspective);
         it("excludes private and template model content with and without preloaded caches", async () => {
           await using buildIModelResult = await buildIModel(async (imodel) =>
             withEditTxn(imodel, (txn) => {
@@ -58,7 +59,7 @@ describe("Categories tree", () => {
               const category = insertCategory({ txn, codeValue: "shared category" });
               const element = insertElement({ txn, modelId: model.id, categoryId: category.id });
 
-              const templateModel = insertGeometricModelWithPartition({ txn, codeValue: "template model", viewType, isTemplate: true });
+              const templateModel = insertGeometricModelWithPartition({ txn, codeValue: "template model", perspective, isTemplate: true });
               insertElement({ txn, modelId: templateModel.id, categoryId: category.id });
               const templateModelCategory = insertCategory({ txn, codeValue: "template model category" });
               insertElement({ txn, modelId: templateModel.id, categoryId: templateModelCategory.id });
@@ -67,7 +68,7 @@ describe("Categories tree", () => {
               const templateContainedCategory = insertCategory({ txn, codeValue: "contained category", modelId: templateDefinitionModel.id });
               insertElement({ txn, modelId: templateModel.id, categoryId: templateContainedCategory.id });
 
-              const privateModel = insertGeometricModelWithPartition({ txn, codeValue: "private model", viewType, isPrivate: true });
+              const privateModel = insertGeometricModelWithPartition({ txn, codeValue: "private model", perspective, isPrivate: true });
               insertElement({ txn, modelId: privateModel.id, categoryId: category.id });
               const privateModelCategory = insertCategory({ txn, codeValue: "private model category" });
               insertElement({ txn, modelId: privateModel.id, categoryId: privateModelCategory.id });
@@ -80,19 +81,19 @@ describe("Categories tree", () => {
           );
           const { imodelConnection, ...keys } = buildIModelResult;
           for (const preloadCache of [false, true]) {
-            const { imodelAccess, idsCache } = createAccessAndCache({ imodelConnection, viewType });
+            const { imodelAccess, idsProvider } = createAccessAndIdsProvider({ imodelConnection, perspective });
             if (preloadCache) {
-              await idsCache.preloadElementModelCategories();
-              await idsCache.preloadDefinitionContainers();
+              await idsProvider.preloadElementModelCategories();
+              await idsProvider.preloadDefinitionContainers();
             }
-            expect(idsCache.elementModelCategoriesLoaded()).toBe(preloadCache);
-            expect(idsCache.isDataLoaded).toBe(preloadCache);
+            expect(idsProvider.elementModelCategoriesLoaded()).toBe(preloadCache);
+            expect(idsProvider.isDataLoaded).toBe(preloadCache);
             using provider = createIModelHierarchyProvider({
               imodelAccess,
               hierarchyDefinition: new CategoriesTreeDefinition({
                 imodelAccess,
-                viewType,
-                idsCache,
+                viewType: perspective,
+                idsProvider,
                 hierarchyConfig: mergeWithDefaults({
                   defaults: defaultHierarchyConfiguration,
                   overrides: { elements: { nodes: "include" }, subCategories: { nodes: "exclude" } },
@@ -108,7 +109,7 @@ describe("Categories tree", () => {
                   children: [
                     NodeValidators.createForClassGroupingNode({
                       className: keys.element.className,
-                      label: viewType === "3d" ? "Physical Object" : "Drawing Graphic",
+                      label: perspective === "3d" ? "Physical Object" : "Drawing Graphic",
                       children: [NodeValidators.createForInstanceNode({ instanceKeys: [keys.element], supportsFiltering: true, children: false })],
                     }),
                   ],
@@ -134,7 +135,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -164,7 +165,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -190,7 +191,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -212,7 +213,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -236,7 +237,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -266,7 +267,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType, { categories: { withoutElements: "include" } });
+          using provider = createCategoryTreeProvider(imodelConnection, perspective, { categories: { withoutElements: "include" } });
 
           await validateHierarchy({
             provider,
@@ -304,7 +305,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -333,7 +334,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -357,7 +358,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -395,7 +396,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -439,7 +440,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -477,7 +478,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" } });
+          using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" } });
 
           await validateHierarchy({
             provider,
@@ -524,7 +525,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" } });
+          using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" } });
 
           await validateHierarchy({
             provider,
@@ -579,7 +580,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" }, subCategories: { nodes: "exclude" } });
+          using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" }, subCategories: { nodes: "exclude" } });
 
           await validateHierarchy({
             provider,
@@ -627,7 +628,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -671,7 +672,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -712,7 +713,7 @@ describe("Categories tree", () => {
           );
 
           const { imodelConnection, ...keys } = buildIModelResult;
-          using provider = createCategoryTreeProvider(imodelConnection, viewType);
+          using provider = createCategoryTreeProvider(imodelConnection, perspective);
 
           await validateHierarchy({
             provider,
@@ -754,7 +755,7 @@ describe("Categories tree", () => {
             );
 
             const { imodelConnection, ...keys } = buildIModelResult;
-            using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" } });
+            using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" } });
 
             await validateHierarchy({
               provider,
@@ -806,7 +807,7 @@ describe("Categories tree", () => {
             );
 
             const { imodelConnection, ...keys } = buildIModelResult;
-            using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" } });
+            using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" } });
 
             await validateHierarchy({
               provider,
@@ -869,7 +870,7 @@ describe("Categories tree", () => {
             );
 
             const { imodelConnection, ...keys } = buildIModelResult;
-            using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" } });
+            using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" } });
 
             await validateHierarchy({
               provider,
@@ -926,7 +927,7 @@ describe("Categories tree", () => {
             );
 
             const { imodelConnection, ...keys } = buildIModelResult;
-            using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" } });
+            using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" } });
 
             await validateHierarchy({
               provider,
@@ -994,7 +995,7 @@ describe("Categories tree", () => {
             );
 
             const { imodelConnection, ...keys } = buildIModelResult;
-            using provider = createCategoryTreeProvider(imodelConnection, viewType, { elements: { nodes: "include" } });
+            using provider = createCategoryTreeProvider(imodelConnection, perspective, { elements: { nodes: "include" } });
 
             await validateHierarchy({
               provider,
@@ -1053,9 +1054,9 @@ describe("Categories tree", () => {
         });
 
         describe("elements.excludedClasses", () => {
-          const elementClassName: EC.FullClassNameDotNotation = viewType === "3d" ? "Generic.PhysicalObject" : "BisCore.DrawingGraphic";
-          const modeledElementClassName: EC.FullClassNameDotNotation = `${TestSchema.Name}.${viewType === "3d" ? TestSchema.ModeledElement3dClassName : TestSchema.ModeledElement2dClassName}`;
-          const unrelatedElementClassName: EC.FullClassNameDotNotation = viewType === "3d" ? "BisCore.GeometricElement2d" : "BisCore.GeometricElement3d";
+          const elementClassName: EC.FullClassNameDotNotation = perspective === "3d" ? "Generic.PhysicalObject" : "BisCore.DrawingGraphic";
+          const modeledElementClassName: EC.FullClassNameDotNotation = `${TestSchema.Name}.${perspective === "3d" ? TestSchema.ModeledElement3dClassName : TestSchema.ModeledElement2dClassName}`;
+          const unrelatedElementClassName: EC.FullClassNameDotNotation = perspective === "3d" ? "BisCore.GeometricElement2d" : "BisCore.GeometricElement3d";
           const subModeledElementBaseClassName: EC.FullClassNameDotNotation = "BisCore.ISubModeledElement";
           it("does not filter out elements when they don't belong to any of the excluded classes", async () => {
             await using buildIModelResult = await buildIModel(async (imodel) =>
@@ -1068,7 +1069,7 @@ describe("Categories tree", () => {
             );
 
             const { imodelConnection, ...keys } = buildIModelResult;
-            using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+            using provider = createCategoryTreeProvider(imodelConnection, perspective, {
               elements: { nodes: "include", excludedClasses: [unrelatedElementClassName] },
             });
 
@@ -1110,7 +1111,7 @@ describe("Categories tree", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+              using provider = createCategoryTreeProvider(imodelConnection, perspective, {
                 elements: { nodes: "include", excludedClasses: [modeledElementClassName] },
               });
 
@@ -1151,7 +1152,7 @@ describe("Categories tree", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+              using provider = createCategoryTreeProvider(imodelConnection, perspective, {
                 elements: { nodes: "include", excludedClasses: [subModeledElementBaseClassName] },
               });
 
@@ -1189,7 +1190,7 @@ describe("Categories tree", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+              using provider = createCategoryTreeProvider(imodelConnection, perspective, {
                 elements: { nodes: "include", excludedClasses: [elementClassName] },
               });
 
@@ -1230,7 +1231,7 @@ describe("Categories tree", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+              using provider = createCategoryTreeProvider(imodelConnection, perspective, {
                 elements: { nodes: "include", excludedClasses: [modeledElementClassName] },
               });
 
@@ -1286,7 +1287,7 @@ describe("Categories tree", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+              using provider = createCategoryTreeProvider(imodelConnection, perspective, {
                 elements: { nodes: "include", excludedClasses: [modeledElementClassName] },
               });
 
@@ -1358,7 +1359,7 @@ describe("Categories tree", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+              using provider = createCategoryTreeProvider(imodelConnection, perspective, {
                 elements: { nodes: "include", excludedClasses: [elementClassName] },
               });
 
@@ -1418,7 +1419,7 @@ describe("Categories tree", () => {
               );
 
               const { imodelConnection, ...keys } = buildIModelResult;
-              using provider = createCategoryTreeProvider(imodelConnection, viewType, {
+              using provider = createCategoryTreeProvider(imodelConnection, perspective, {
                 elements: { nodes: "include", excludedClasses: [elementClassName] },
               });
 
@@ -1498,12 +1499,16 @@ describe("Categories tree", () => {
           ].forEach(({ queryIdentifier, description }) => {
             it(`doesn't throw on ecsql query interrupt in ${description}`, async () => {
               const imodelAccess = createIModelAccess(imodelConnection);
-              const baseIdsCache = new BaseIdsCache({ queryExecutor: imodelAccess, elementClassName: getClassesByView(viewType).elementClass, type: viewType });
-              const idsCache = new CategoriesTreeIdsCache({ queryExecutor: imodelAccess, type: viewType, baseIdsCache });
+              const sharedIdsProvider = new SharedIdsProvider({
+                queryExecutor: imodelAccess,
+                elementClassName: getClassesByPerspective(perspective).elementClass,
+                perspective,
+              });
+              const idsProvider = new CategoriesTreeIdsProvider({ queryExecutor: imodelAccess, type: perspective, sharedIdsProvider });
               const iter = CategoriesTreeDefinition.createInstanceKeyPaths({
                 imodelAccess,
-                idsCache,
-                viewType,
+                idsProvider,
+                viewType: perspective,
                 hierarchyConfig: {
                   subCategories: { nodes: "include" },
                   categories: { withoutElements: "include" },
@@ -1535,29 +1540,29 @@ describe("Categories tree", () => {
 
 function createCategoryTreeProvider(
   imodelConnection: IModelConnection,
-  viewType: "2d" | "3d",
+  perspective: "2d" | "3d",
   hierarchyConfig?: CategoriesTreeHierarchyConfiguration,
 ): HierarchyProvider & Disposable {
   const imodelAccess = createIModelAccess(imodelConnection);
   const excludedElementClassNames = hierarchyConfig?.elements?.nodes === "include" ? hierarchyConfig.elements.excludedClasses : undefined;
-  const baseIdsCache = new BaseIdsCache({
+  const sharedIdsProvider = new SharedIdsProvider({
     queryExecutor: imodelAccess,
-    elementClassName: getClassesByView(viewType).elementClass,
-    type: viewType,
+    elementClassName: getClassesByPerspective(perspective).elementClass,
+    perspective,
     excludedElementClassNames,
   });
-  const idsCache = new CategoriesTreeIdsCache({
+  const idsProvider = new CategoriesTreeIdsProvider({
     queryExecutor: imodelAccess,
-    type: viewType,
-    baseIdsCache,
+    type: perspective,
+    sharedIdsProvider,
     excludedElementClassNames,
   });
   const hierarchyProvider = createIModelHierarchyProvider({
     imodelAccess,
     hierarchyDefinition: new CategoriesTreeDefinition({
       imodelAccess,
-      viewType,
-      idsCache,
+      viewType: perspective,
+      idsProvider,
       hierarchyConfig: mergeWithDefaults({ defaults: defaultHierarchyConfiguration, overrides: hierarchyConfig }),
     }),
   });
