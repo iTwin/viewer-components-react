@@ -99,7 +99,7 @@ Version 4 requires React 18 or 19 and the iTwin.js, AppUI, presentation, MUI, an
     // StrataKit and MUI packages
     "@mui/material": "^9.5.0",
     "@stratakit/foundations": "^1.0.4",
-    "@stratakit/icons": "^0.4.7",
+    "@stratakit/icons": "^1.0.0",
     "@stratakit/mui": "^1.2.0",
 
     // React packages
@@ -120,7 +120,7 @@ Tree-widget and its hierarchy dependencies have independent major versions. Tree
 | `@itwin/presentation-core-interop` v1      | `@itwin/presentation-core-interop` v2      |
 | `@itwin/presentation-hierarchies` v1       | `@itwin/presentation-hierarchies` v2       |
 | `@itwin/presentation-hierarchies-react` v1 | `@itwin/presentation-hierarchies-react` v2 |
-| `@itwin/presentation-shared` v1            | `@itwin/presentation-shared` v2            |
+| `@itwin/presentation-shared` v1            | `@itwin/presentation-shared` v3            |
 | `@itwin/unified-selection` v1              | `@itwin/unified-selection` v2              |
 
 ## 2. Replace global initialization with `TreeWidgetContextProvider`
