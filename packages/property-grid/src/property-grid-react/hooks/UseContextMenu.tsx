@@ -209,7 +209,7 @@ export interface UseContentMenuProps extends ContextMenuProps {
 }
 
 interface ContextMenuDefinition {
-  position: { x: number; y: number };
+  positionReference: { getBoundingClientRect: () => DOMRect };
   menuItems: ReactElement[];
 }
 
@@ -232,7 +232,8 @@ export function useContextMenu({ dataProvider, imodel, contextMenuItems }: UseCo
 
     onFeatureUsed("context-menu");
     setContextMenu({
-      position: { x: args.event.clientX, y: args.event.clientY },
+      // zero-size virtual element at the cursor lets the menu flip and shift to stay within the viewport
+      positionReference: { getBoundingClientRect: () => DOMRect.fromRect({ x: args.event.clientX, y: args.event.clientY }) },
       menuItems: items,
     });
   };
@@ -248,9 +249,7 @@ export function useContextMenu({ dataProvider, imodel, contextMenuItems }: UseCo
         <DropdownMenu
           menuItems={contextMenu.menuItems}
           visible={true}
-          style={{
-            transform: `translate(${contextMenu.position.x}px, ${contextMenu.position.y}px)`,
-          }}
+          positionReference={contextMenu.positionReference}
           onVisibleChange={(visible) => !visible && close()}
         >
           <></>
