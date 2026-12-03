@@ -12,6 +12,8 @@
 
 /.changeset/multi-package-*  @itwin/viewer-components-reviewers @itwin/itwinjs-core-presentation
 
+/pnpm-workspace.yaml  @itwin/viewer-components-reviewers @itwin/itwinjs-core-presentation
+
 /packages/test-utilities  @itwin/viewer-components-reviewers @itwin/itwinjs-core-presentation
 
 /apps/test-viewer  @itwin/viewer-components-reviewers @itwin/itwinjs-core-presentation

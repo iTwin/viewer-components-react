@@ -14,20 +14,20 @@ importers:
   .:
     dependencies:
       '@itwin/presentation-core-interop':
-        specifier: ^2.0.0
-        version: 2.0.0(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-geometry@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))
+        specifier: ^2.1.1
+        version: 2.1.1(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-geometry@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))
       '@itwin/presentation-hierarchies':
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.3.0
+        version: 2.3.0
       '@itwin/presentation-hierarchies-react':
-        specifier: ^2.0.0
-        version: 2.0.0(bd4a7e99601a4814ca23957ed02a38b3)
+        specifier: ^2.2.0
+        version: 2.2.0(bd4a7e99601a4814ca23957ed02a38b3)
       '@itwin/presentation-shared':
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^3.0.0
+        version: 3.0.0
       '@itwin/unified-selection':
-        specifier: ^2.0.0
-        version: 2.0.0
+        specifier: ^2.0.4
+        version: 2.0.4
       '@mui/utils':
         specifier: ^9.5.0
         version: 9.5.0(@types/react@19.3.0)(react@19.3.0)
@@ -741,7 +741,7 @@ packages:
       '@itwin/core-quantity': ^4.0.0 || ^5.0.0
       '@itwin/core-react': 5.35.1
       '@itwin/imodel-components-react': 5.35.1
-      '@itwin/itwinui-react': ^3.15.0
+      '@itwin/itwinui-react': 3.22.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
       react-redux: ^7.2.2 || ^8.0.0 || ^9.0.0
@@ -803,11 +803,20 @@ packages:
   '@itwin/core-bentley@5.14.3':
     resolution: {integrity: sha512-jsO+lIz+TcJkHSZjtTlOdjIYudvUvvTxzdm5bV1IPUveSFhvbPJLqT3JjuOQmRCIspIv/m2VJTWRGfEgRJtVow==}
 
+  '@itwin/core-bentley@5.15.2':
+    resolution: {integrity: sha512-j0A8zKwM0eAlKy0mZg/ZtOEqSLMxoODYrtUakKzkgCVrOX/bkps1hJ9TZXi6M7OmUDCAeR4wKLfUE2kf1ZirpA==}
+
   '@itwin/core-common@5.14.3':
     resolution: {integrity: sha512-sPz7EAI6WO0bUpuEGBVLKHB9ApPlHCg7MVXLViBBDotOGA8IIG9kyeCdpThnSdS+9hR25J6Yehxi5vMPYPG69A==}
     peerDependencies:
       '@itwin/core-bentley': 5.14.3
       '@itwin/core-geometry': 5.14.3
+
+  '@itwin/core-common@5.15.2':
+    resolution: {integrity: sha512-SCGkWukeTELRiy4DsYt1bVMrPXzy+MeUVXyvS2sPcxNH3ikv46+5BaM5CyaZr3eedjDCHF9D1sLlsVBh+xYuAA==}
+    peerDependencies:
+      '@itwin/core-bentley': 5.15.2
+      '@itwin/core-geometry': 5.15.2
 
   '@itwin/core-frontend@5.14.3':
     resolution: {integrity: sha512-1wK3K7Ere2QCJAob3h2yYz1se2XXxB8NyIoYBWX4DP7TkeL2VRnnIul9CXE0y0PCaLnPhOMCIn/BhUUvv4dFwg==}
@@ -823,6 +832,9 @@ packages:
 
   '@itwin/core-geometry@5.14.3':
     resolution: {integrity: sha512-iSJD+vYcZBTfxlAIOgWFJ1mlRTUs1//s129zCvyEQe93ykfrhb1ma3f67kihmTp96orclE1mv1hACJwPGMhtBQ==}
+
+  '@itwin/core-geometry@5.15.2':
+    resolution: {integrity: sha512-/Jn2yjEz6cwTQc906SstQFy24cD+NDmT/B6rcDg97bDUgxCkKSalzrxazoadWCpLoHcL9hpUT2f5+xf69BGE+A==}
 
   '@itwin/core-i18n@5.14.3':
     resolution: {integrity: sha512-hrjy58Le779dFtev3wS9CbLYMnsqm+wD0i2BPTwyN8tUk/a86qSUZCBCPm/gdiC/VCTzbjGUP1hTH8L+GDFQCA==}
@@ -990,8 +1002,8 @@ packages:
       '@itwin/unified-selection-react':
         optional: true
 
-  '@itwin/presentation-core-interop@2.0.0':
-    resolution: {integrity: sha512-Be8bKgOviqxjF86tbh3cYjnhentgx07bQfrFKQh2jONZGzn5VzJW5hr+Qu0qRK3d8X1fbso3/avD5N/PZNGLYA==}
+  '@itwin/presentation-core-interop@2.1.1':
+    resolution: {integrity: sha512-OiApmZe7pjuFQa9nXnbQ8N6vTNNCSh7lx/vOg6mIZt0UECdcQM4AsX/LbSeqH3ESR3Rn8JxfdpnNzAIA+8NFtg==}
     peerDependencies:
       '@itwin/core-bentley': ^5.12.0
       '@itwin/core-common': ^5.12.0
@@ -1009,12 +1021,12 @@ packages:
       '@itwin/ecschema-metadata': 5.14.3
       '@itwin/presentation-common': 5.14.3
 
-  '@itwin/presentation-hierarchies-react@2.0.0':
-    resolution: {integrity: sha512-e1RG16BXTyDnhNfn2NcjZlyZyHIWYWDLqoz27773Xii/iWvzfHnBWQtoS5Cidw2GAG/Gspe8euKLpO+Z8E5AgA==}
+  '@itwin/presentation-hierarchies-react@2.2.0':
+    resolution: {integrity: sha512-OzcSb1VVI3h/RPvEDZkyttGTxIOh27PiyoXegbfoEds9OURE/7Mf3EEMuaGU64KbGLiDk/dRxwq48B2WZJEgdQ==}
     peerDependencies:
       '@mui/material': ^9.5.0
       '@stratakit/foundations': ^1.0.4
-      '@stratakit/icons': ^0.4.7
+      '@stratakit/icons': ^0.4.7 || ^1.0.0
       '@stratakit/mui': ^1.2.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -1028,14 +1040,17 @@ packages:
       '@stratakit/mui':
         optional: true
 
-  '@itwin/presentation-hierarchies@2.0.0':
-    resolution: {integrity: sha512-Lj3sdILn6OX1fi3aB68m3esID6DTAuJ9AQH9ynZI0+SyQ7RTcYQK073w9MLBWryIeKxif/S4mrg/0wsZV/kSSA==}
+  '@itwin/presentation-hierarchies@2.3.0':
+    resolution: {integrity: sha512-PF58lwJmRaKC1ipU6wgh/0+KR3fs26NP2tew1RIhNXrfeB4ICYbLYhvA2PdlqNPGp3LUrUst0NvogCpIazSYjw==}
 
   '@itwin/presentation-shared@1.2.23':
     resolution: {integrity: sha512-xzzmUBNBziZi30L6MdSS4IjU3RHorJMPBsWrnOhVC9iTFm+qT/ikwmYMVEjFGZCgYwuF2AVwMlzMwmezMt+ouQ==}
 
   '@itwin/presentation-shared@2.0.0':
     resolution: {integrity: sha512-TF1T7xo7460M9BmC62qgWXMidUVTBBW6uSh1lM8R8LqJT1h22bra5Jo8N0j68iNiOF2iROidTKQ7e8y9uxtZSA==}
+
+  '@itwin/presentation-shared@3.0.0':
+    resolution: {integrity: sha512-XG/1y2/q2ch9dzs3dgFPsqEmMZ6G1EVIwrI1SqeDvjbbyIziIvW1lA0XJn1/4lB08hLM8vdO/7uee8lbHKk/LQ==}
 
   '@itwin/service-authorization@2.1.3':
     resolution: {integrity: sha512-jUL/iWKi9ffsIZeXITh5GOJQFUrNU+tlCSoT+YHyT3lXndDVKYEpow5TSVYEi7Rs3g77N3i8/jNSxljL439i9A==}
@@ -1045,8 +1060,8 @@ packages:
   '@itwin/unified-selection@1.8.7':
     resolution: {integrity: sha512-eA/lLD6eMMEkKjQ8LFemJ7Bg65RJ9gianVkD9KACT7edghv5beWyJiLitokAN4hpZN7EzyZvz2AhuHD6opKGcw==}
 
-  '@itwin/unified-selection@2.0.0':
-    resolution: {integrity: sha512-t7jNfjN+9wNZ2+O/ARmd0haopkWiIJzgb+NwynnW6Ne0aPZoi8HPXYCYSh1LKM3DzhvbTu/k/3hMWVEqQKIMSg==}
+  '@itwin/unified-selection@2.0.4':
+    resolution: {integrity: sha512-iqedtpEHK86Zss6aeGzAiuHYS+FziAnn4i821rlbgbmxDgu0yX0vLpD7kRgqAMVNVNE4PkMRDVYSSBm3bWJUOw==}
 
   '@itwin/webgl-compatibility@5.14.3':
     resolution: {integrity: sha512-WQcsCKcwXdKQpWYSAWYHG7jKuvG7yMOS5GpZvNU+TGQGGKzAoMLoKJ4vM6uuuCJwFrcPmDTvv4OsMfa4m51b+w==}
@@ -1207,6 +1222,9 @@ packages:
 
   '@nodable/entities@3.0.0':
     resolution: {integrity: sha512-8L9xFeTYKhm49xfIypoe2W5wV1m/3Z58kT+7kR9A8OyFxcPduI4VmxaUMQyKYrRjUoLLSXv6EKKID5Tvj9cUVw==}
+
+  '@nodable/entities@3.1.0':
+    resolution: {integrity: sha512-LsS/DjHr+uDM647Gru/cA8+J3a3HfhttwCKLyuoyN7yXTFCxKBtSgMQBvrW9yNPa2/zDRUNuGPaH5QUFoa4arQ==}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -1666,8 +1684,17 @@ packages:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
+  '@tanstack/react-virtual@3.14.31':
+    resolution: {integrity: sha512-PUCZlf1Lmg8wFrmosu/Nk82OMQTTjzjffqRN33cgzDuAno9wxGf9SaULhHE7VWePsmqaYmQ6V6dNnpX7QPx+Pg==}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
   '@tanstack/virtual-core@3.17.11':
     resolution: {integrity: sha512-+ILjvtHup6Y2hzQ6YzwMgX1Q+oQpxEGOXCEsCNaPoIP0VxMbizIBTmYTDtkerkIQS8/CbP1BRuyt8V/8BCsy1g==}
+
+  '@tanstack/virtual-core@3.19.16':
+    resolution: {integrity: sha512-bdHBFIYGLvR/yb7slnoR+PdbgxBnLG2emsjxpOrXBbY9scz6hNyCYJqA2oXEF/xOYcy8iyxO413qMgBbwkBjmQ==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -2870,8 +2897,15 @@ packages:
   fast-xml-builder@1.3.1:
     resolution: {integrity: sha512-pIM/1n3ntFXKYrUZwW7QCK0gAW7XY+wzj1YMIV3tLDvPj/V+zTGJK5e3/4WJfwj0qWw2ElNXiTixda/R+3YSug==}
 
+  fast-xml-builder@1.3.2:
+    resolution: {integrity: sha512-OX91VSlShLPDgRZV7tk/YQ4l8tT75QziF5Ixg8g4PFbCVPjuTWwN+yQfAxLJ0dufJpprdOd6HlM74Jhd39TcBQ==}
+
   fast-xml-parser@5.11.1:
     resolution: {integrity: sha512-TBw6K/fxoQGGjCmZDw9w/ZwP3uDcnTM4YH/g+PFRWr8sbe5idXtxNN6vITh4+1ruCZaho6uBFurElsA7F0zzgw==}
+    hasBin: true
+
+  fast-xml-parser@5.12.1:
+    resolution: {integrity: sha512-wR8dO/fx+z8C5exuem1e7BKOWvjsuzvjS/tvA/Xu3Z1zQqJGcXrPzXbcAiaMgp2KjreEROcTkmnnisrcmJ2hYQ==}
     hasBin: true
 
   fastest-levenshtein@1.0.16:
@@ -3383,6 +3417,9 @@ packages:
 
   is-unsafe@2.0.2:
     resolution: {integrity: sha512-HgbIHPBH0KHHCcjLfGsCvhtPTVxjaAZlXjwdz7/GQC40SjSe4sfQsar8J5VFo8JOSbarkpV0OLG95bbaNd9aAQ==}
+
+  is-unsafe@2.0.3:
+    resolution: {integrity: sha512-ZBllczCCO267vgdFb6Tq3pv+LhHaCiGMdr+ZsuL+OopruAg7S+3ZDs1vD0RPC0uSrkjzbraxaGjtX1YBxjPeFQ==}
 
   is-weakmap@2.0.2:
     resolution: {integrity: sha512-K5pXYOm9wqY1RgjpL3YTkF39tni1XajUIkawTLUo9EZEVUFga5gSQJF8nNS7ZwJQ02y+1YCNYcMh+HIf1ZqE+w==}
@@ -4529,6 +4566,9 @@ packages:
 
   strnum@2.4.2:
     resolution: {integrity: sha512-rDG3Ah4TV0k1hWvLSzkZtMmLN9+eS+h3knq4MP6A42Y3Yh5qGNnOUs1jJkoSr8FG5dsL28c7KgkIBzSEykqtuw==}
+
+  strnum@2.5.1:
+    resolution: {integrity: sha512-UM4nTLWzQiDBseVxUGxN0wJzIk0UU89Qi7pKXz9qISo+lhviJikTuikBsK/oFRlpvYHvSdz0TVoLyQ+sEpYwxA==}
 
   stylelint-config-recommended@18.0.0:
     resolution: {integrity: sha512-mxgT2XY6YZ3HWWe3Di8umG6aBmWmHTblTgu/f10rqFXnyWxjKWwNdjSWkgkwCtxIKnqjSJzvFmPT5yabVIRxZg==}
@@ -5850,10 +5890,19 @@ snapshots:
 
   '@itwin/core-bentley@5.14.3': {}
 
+  '@itwin/core-bentley@5.15.2': {}
+
   '@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3)':
     dependencies:
       '@itwin/core-bentley': 5.14.3
       '@itwin/core-geometry': 5.14.3
+      flatbuffers: 1.12.0
+      js-base64: 3.9.3
+
+  '@itwin/core-common@5.15.2(@itwin/core-bentley@5.15.2)(@itwin/core-geometry@5.15.2)':
+    dependencies:
+      '@itwin/core-bentley': 5.15.2
+      '@itwin/core-geometry': 5.15.2
       flatbuffers: 1.12.0
       js-base64: 3.9.3
 
@@ -5879,6 +5928,11 @@ snapshots:
   '@itwin/core-geometry@5.14.3':
     dependencies:
       '@itwin/core-bentley': 5.14.3
+      flatbuffers: 1.12.0
+
+  '@itwin/core-geometry@5.15.2':
+    dependencies:
+      '@itwin/core-bentley': 5.15.2
       flatbuffers: 1.12.0
 
   '@itwin/core-i18n@5.14.3(@itwin/core-bentley@5.14.3)':
@@ -6068,10 +6122,10 @@ snapshots:
       '@itwin/itwinui-illustrations-react': 2.1.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@itwin/itwinui-react': 3.22.0(@stratakit/mui@1.2.0(@mui/material@9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.0)(supports-color@8.1.1))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@stratakit/foundations@1.0.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(supports-color@8.1.1))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@itwin/presentation-common': 5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))
-      '@itwin/presentation-core-interop': 2.0.0(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-geometry@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))
+      '@itwin/presentation-core-interop': 2.1.1(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-geometry@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))
       '@itwin/presentation-frontend': 5.14.3(3bd165e0f8bb986d3dfb06e16855e380)
       '@itwin/presentation-shared': 2.0.0
-      '@itwin/unified-selection': 2.0.0
+      '@itwin/unified-selection': 2.0.4
       classnames: 2.5.1
       fast-deep-equal: 3.1.3
       fast-sort: 3.4.1
@@ -6083,14 +6137,14 @@ snapshots:
     transitivePeerDependencies:
       - '@itwin/core-geometry'
 
-  '@itwin/presentation-core-interop@2.0.0(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-geometry@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))':
+  '@itwin/presentation-core-interop@2.1.1(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-geometry@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))':
     dependencies:
       '@itwin/core-bentley': 5.14.3
       '@itwin/core-common': 5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3)
       '@itwin/core-geometry': 5.14.3
       '@itwin/core-quantity': 5.14.3(@itwin/core-bentley@5.14.3)
       '@itwin/ecschema-metadata': 5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))
-      '@itwin/presentation-shared': 2.0.0
+      '@itwin/presentation-shared': 3.0.0
       rxjs: 7.8.2
 
   '@itwin/presentation-frontend@5.14.3(3bd165e0f8bb986d3dfb06e16855e380)':
@@ -6105,14 +6159,14 @@ snapshots:
       rxjs: 7.8.2
       rxjs-for-await: 1.0.0(rxjs@7.8.2)
 
-  '@itwin/presentation-hierarchies-react@2.0.0(bd4a7e99601a4814ca23957ed02a38b3)':
+  '@itwin/presentation-hierarchies-react@2.2.0(bd4a7e99601a4814ca23957ed02a38b3)':
     dependencies:
-      '@itwin/core-bentley': 5.14.3
-      '@itwin/presentation-hierarchies': 2.0.0
-      '@itwin/presentation-shared': 2.0.0
-      '@itwin/unified-selection': 2.0.0
+      '@itwin/core-bentley': 5.15.2
+      '@itwin/presentation-hierarchies': 2.3.0
+      '@itwin/presentation-shared': 3.0.0
+      '@itwin/unified-selection': 2.0.4
       '@stratakit/structures': 0.6.2(@stratakit/foundations@1.0.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react@19.3.0)(immer@10.2.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(use-sync-external-store@1.7.0(react@19.3.0))
-      '@tanstack/react-virtual': 3.14.13(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tanstack/react-virtual': 3.14.31(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       classnames: 2.5.1
       immer: 10.2.0
       react: 19.3.0
@@ -6129,12 +6183,12 @@ snapshots:
       - '@types/react'
       - use-sync-external-store
 
-  '@itwin/presentation-hierarchies@2.0.0':
+  '@itwin/presentation-hierarchies@2.3.0':
     dependencies:
-      '@itwin/core-bentley': 5.14.3
-      '@itwin/core-common': 5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3)
-      '@itwin/core-geometry': 5.14.3
-      '@itwin/presentation-shared': 2.0.0
+      '@itwin/core-bentley': 5.15.2
+      '@itwin/core-common': 5.15.2(@itwin/core-bentley@5.15.2)(@itwin/core-geometry@5.15.2)
+      '@itwin/core-geometry': 5.15.2
+      '@itwin/presentation-shared': 3.0.0
       natural-compare-lite: 1.4.1
       rxjs: 7.8.2
 
@@ -6145,6 +6199,11 @@ snapshots:
   '@itwin/presentation-shared@2.0.0':
     dependencies:
       '@itwin/core-bentley': 5.14.3
+      rxjs: 7.8.2
+
+  '@itwin/presentation-shared@3.0.0':
+    dependencies:
+      '@itwin/core-bentley': 5.15.2
       rxjs: 7.8.2
 
   '@itwin/service-authorization@2.1.3(@itwin/core-bentley@5.14.3)(supports-color@8.1.1)':
@@ -6162,10 +6221,10 @@ snapshots:
       rxjs: 7.8.2
       rxjs-for-await: 1.0.0(rxjs@7.8.2)
 
-  '@itwin/unified-selection@2.0.0':
+  '@itwin/unified-selection@2.0.4':
     dependencies:
-      '@itwin/core-bentley': 5.14.3
-      '@itwin/presentation-shared': 2.0.0
+      '@itwin/core-bentley': 5.15.2
+      '@itwin/presentation-shared': 3.0.0
       rxjs: 7.8.2
       rxjs-for-await: 1.0.0(rxjs@7.8.2)
 
@@ -6367,6 +6426,8 @@ snapshots:
     optional: true
 
   '@nodable/entities@3.0.0': {}
+
+  '@nodable/entities@3.1.0': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -6716,7 +6777,15 @@ snapshots:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
+  '@tanstack/react-virtual@3.14.31(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      '@tanstack/virtual-core': 3.19.16
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
+
   '@tanstack/virtual-core@3.17.11': {}
+
+  '@tanstack/virtual-core@3.19.16': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:
@@ -8071,6 +8140,11 @@ snapshots:
       path-expression-matcher: 1.6.2
       xml-naming: 0.3.0
 
+  fast-xml-builder@1.3.2:
+    dependencies:
+      path-expression-matcher: 1.6.2
+      xml-naming: 0.3.0
+
   fast-xml-parser@5.11.1:
     dependencies:
       '@nodable/entities': 3.0.0
@@ -8078,6 +8152,15 @@ snapshots:
       is-unsafe: 2.0.2
       path-expression-matcher: 1.6.2
       strnum: 2.4.2
+      xml-naming: 0.3.0
+
+  fast-xml-parser@5.12.1:
+    dependencies:
+      '@nodable/entities': 3.1.0
+      fast-xml-builder: 1.3.2
+      is-unsafe: 2.0.3
+      path-expression-matcher: 1.6.2
+      strnum: 2.5.1
       xml-naming: 0.3.0
 
   fastest-levenshtein@1.0.16: {}
@@ -8620,6 +8703,8 @@ snapshots:
   is-unicode-supported@0.1.0: {}
 
   is-unsafe@2.0.2: {}
+
+  is-unsafe@2.0.3: {}
 
   is-weakmap@2.0.2: {}
 
@@ -9820,6 +9905,10 @@ snapshots:
     dependencies:
       anynum: 1.0.1
 
+  strnum@2.5.1:
+    dependencies:
+      anynum: 1.0.1
+
   stylelint-config-recommended@18.0.0(stylelint@17.15.0(@typescript/typescript6@6.0.2)(supports-color@8.1.1)):
     dependencies:
       stylelint: 17.15.0(@typescript/typescript6@6.0.2)(supports-color@8.1.1)
@@ -9917,7 +10006,7 @@ snapshots:
       '@itwin/presentation-common': 5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-common@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-geometry@5.14.3))(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3))(@itwin/ecschema-metadata@5.14.3(@itwin/core-bentley@5.14.3)(@itwin/core-quantity@5.14.3(@itwin/core-bentley@5.14.3)))
       '@itwin/presentation-frontend': 5.14.3(3bd165e0f8bb986d3dfb06e16855e380)
       '@itwin/presentation-shared': 2.0.0
-      fast-xml-parser: 5.11.1
+      fast-xml-parser: 5.12.1
       sanitize-filename: 1.6.4
 
   tiny-inflate@1.0.3: {}
