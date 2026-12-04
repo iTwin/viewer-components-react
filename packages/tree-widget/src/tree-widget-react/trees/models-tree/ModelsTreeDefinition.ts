@@ -598,45 +598,73 @@ export class ModelsTreeDefinition implements HierarchyDefinition {
     const categoriesToShow = modeledElementCategory === undefined ? categoryIds : categoryIds?.filter((categoryId) => categoryId !== modeledElementCategory);
     const hasElementsWithTheSameCategory = categoriesToShow?.length !== categoryIds?.length;
     const definitions: HierarchyLevelDefinition = [];
+
     if (!categoriesToShow || categoriesToShow.length > 0) {
+      const selectClause = await this.createCategoryNodeSelectClause({
+        createSelectClause,
+        extendedData: { modelIds: { selector: createIdsSelector(modelIds) } },
+      });
+      const alternatives = !categoriesToShow
+        ? [
+            `
+            JOIN (
+              SELECT DISTINCT ce.Category.Id categoryId
+              FROM IdSet(?) modelIdSet
+              CROSS JOIN ${CLASS_NAME_Element} e ON e.Model.Id = modelIdSet.id
+              CROSS JOIN ${this.#hierarchyConfig.elements.baseClass} ce ON ce.ECInstanceId = e.ECInstanceId
+              ${createWhereClause({
+                conditions: [
+                  "e.Parent.Id IS NULL",
+                  createExcludedClassesClause({ alias: "e", excludedClassNames: this.#hierarchyConfig.elements.excludedClasses }),
+                ],
+              })}
+              ) c ON c.categoryId = this.ECInstanceId
+            `,
+            `
+              WHERE EXISTS (
+                SELECT 1
+                FROM ${this.#hierarchyConfig.elements.baseClass} ce
+                JOIN IdSet(?) modelIdSet ON ce.Model.Id = modelIdSet.id
+                  ${createWhereClause({
+                    conditions: [
+                      "ce.Parent.Id IS NULL",
+                      "ce.Category.Id = this.ECInstanceId",
+                      createExcludedClassesClause({ alias: "ce", excludedClassNames: this.#hierarchyConfig.elements.excludedClasses }),
+                    ],
+                  })}
+              )
+            `,
+          ]
+        : [];
       definitions.push({
         fullClassName: CLASS_NAME_SpatialCategory,
-        query: {
-          ecsql: `
-            SELECT
-              ${await this.createCategoryNodeSelectClause({
-                createSelectClause,
-                extendedData: { modelIds: { selector: createIdsSelector(modelIds) } },
-              })}
-            FROM ${categoryInstanceFilterClauses.from} this
-            ${
-              categoriesToShow
-                ? "JOIN IdSet(?) categoryIdSet ON categoryIdSet.id = this.ECInstanceId"
-                : `
-                  JOIN (
-                    SELECT DISTINCT ce.Category.Id categoryId
-                    FROM IdSet(?) modelIdSet
-                    CROSS JOIN ${CLASS_NAME_Element} e ON e.Model.Id = modelIdSet.id
-                    CROSS JOIN ${this.#hierarchyConfig.elements.baseClass} ce ON ce.ECInstanceId = e.ECInstanceId
-                    ${createWhereClause({
-                      conditions: [
-                        "e.Parent.Id IS NULL",
-                        createExcludedClassesClause({ alias: "e", excludedClassNames: this.#hierarchyConfig.elements.excludedClasses }),
-                      ],
-                    })}
-                  ) c ON c.categoryId = this.ECInstanceId
-                `
+        query: categoriesToShow
+          ? {
+              ecsql: `
+                SELECT ${selectClause}
+                FROM ${categoryInstanceFilterClauses.from} this
+                JOIN IdSet(?) categoryIdSet ON categoryIdSet.id = this.ECInstanceId
+                ${categoryInstanceFilterClauses.joins}
+                ${createWhereClause({
+                  conditions: [categoryInstanceFilterClauses.where],
+                })}
+              `,
+              bindings: [{ type: "idset", value: categoriesToShow }],
             }
-            ${categoryInstanceFilterClauses.joins}
-            ${createWhereClause({
-              conditions: [
-                categoryInstanceFilterClauses.where,
-                !categoriesToShow && modeledElementCategory !== undefined && `this.ECInstanceId <> ${modeledElementCategory}`,
-              ],
-            })}
-          `,
-          bindings: [{ type: "idset", value: categoriesToShow ? categoriesToShow : modelIds }],
-        },
+          : {
+              race: alternatives.map((alternative): ECSqlQueryDef => ({
+                ecsql: `
+                  SELECT ${selectClause}
+                  FROM ${categoryInstanceFilterClauses.from} this
+                  ${alternative}
+                  ${categoryInstanceFilterClauses.joins}
+                  ${createWhereClause({
+                    conditions: [categoryInstanceFilterClauses.where, modeledElementCategory !== undefined && `this.ECInstanceId <> ${modeledElementCategory}`],
+                  })}
+                `,
+                bindings: [{ type: "idset", value: modelIds }],
+              })),
+            },
       });
     }
     // Show elements which match the sub-model element's category directly under the (hidden) sub-model node.
