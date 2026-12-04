@@ -1,5 +1,11 @@
 # Change Log - @itwin/geo-tools-react
 
+## 6.0.4
+
+### Patch Changes
+
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
 ## 6.0.3
 
 ### Patch Changes
