@@ -604,27 +604,32 @@ export class ModelsTreeDefinition implements HierarchyDefinition {
         createSelectClause,
         extendedData: { modelIds: { selector: createIdsSelector(modelIds) } },
       });
-      const alternatives = !categoriesToShow
+      const raceVariants: Array<{ join: string; where: string }> = !categoriesToShow
         ? [
-            `
-            JOIN (
-              SELECT DISTINCT ce.Category.Id categoryId
-              FROM IdSet(?) modelIdSet
-              CROSS JOIN ${CLASS_NAME_Element} e ON e.Model.Id = modelIdSet.id
-              CROSS JOIN ${this.#hierarchyConfig.elements.baseClass} ce ON ce.ECInstanceId = e.ECInstanceId
-              ${createWhereClause({
-                conditions: [
-                  "e.Parent.Id IS NULL",
-                  createExcludedClassesClause({ alias: "e", excludedClassNames: this.#hierarchyConfig.elements.excludedClasses }),
-                ],
-              })}
-              ) c ON c.categoryId = this.ECInstanceId
-            `,
-            `
-              WHERE EXISTS (
-                SELECT 1
-                FROM ${this.#hierarchyConfig.elements.baseClass} ce
-                JOIN IdSet(?) modelIdSet ON ce.Model.Id = modelIdSet.id
+            {
+              join: `
+                JOIN (
+                  SELECT DISTINCT ce.Category.Id categoryId
+                  FROM IdSet(?) modelIdSet
+                  CROSS JOIN ${CLASS_NAME_Element} e ON e.Model.Id = modelIdSet.id
+                  CROSS JOIN ${this.#hierarchyConfig.elements.baseClass} ce ON ce.ECInstanceId = e.ECInstanceId
+                  ${createWhereClause({
+                    conditions: [
+                      "e.Parent.Id IS NULL",
+                      createExcludedClassesClause({ alias: "e", excludedClassNames: this.#hierarchyConfig.elements.excludedClasses }),
+                    ],
+                  })}
+                ) c ON c.categoryId = this.ECInstanceId
+              `,
+              where: "",
+            },
+            {
+              join: "",
+              where: `
+                EXISTS (
+                  SELECT 1
+                  FROM ${this.#hierarchyConfig.elements.baseClass} ce
+                  JOIN IdSet(?) modelIdSet ON ce.Model.Id = modelIdSet.id
                   ${createWhereClause({
                     conditions: [
                       "ce.Parent.Id IS NULL",
@@ -632,8 +637,9 @@ export class ModelsTreeDefinition implements HierarchyDefinition {
                       createExcludedClassesClause({ alias: "ce", excludedClassNames: this.#hierarchyConfig.elements.excludedClasses }),
                     ],
                   })}
-              )
-            `,
+                )
+              `,
+            },
           ]
         : [];
       definitions.push({
@@ -652,14 +658,18 @@ export class ModelsTreeDefinition implements HierarchyDefinition {
               bindings: [{ type: "idset", value: categoriesToShow }],
             }
           : {
-              race: alternatives.map((alternative): ECSqlQueryDef => ({
+              race: raceVariants.map(({ join, where }): ECSqlQueryDef => ({
                 ecsql: `
                   SELECT ${selectClause}
                   FROM ${categoryInstanceFilterClauses.from} this
-                  ${alternative}
+                  ${join}
                   ${categoryInstanceFilterClauses.joins}
                   ${createWhereClause({
-                    conditions: [categoryInstanceFilterClauses.where, modeledElementCategory !== undefined && `this.ECInstanceId <> ${modeledElementCategory}`],
+                    conditions: [
+                      where,
+                      categoryInstanceFilterClauses.where,
+                      modeledElementCategory !== undefined && `this.ECInstanceId <> ${modeledElementCategory}`,
+                    ],
                   })}
                 `,
                 bindings: [{ type: "idset", value: modelIds }],
