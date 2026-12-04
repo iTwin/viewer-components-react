@@ -1,5 +1,11 @@
 # Change Log - @itwin/property-grid-react
 
+## 2.1.2
+
+### Patch Changes
+
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
 ## 2.1.1
 
 ### Patch Changes

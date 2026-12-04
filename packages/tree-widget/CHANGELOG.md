@@ -1,5 +1,12 @@
 # Change Log - @itwin/tree-widget-react
 
+## 4.2.1
+
+### Patch Changes
+
+- [#1905](https://github.com/iTwin/viewer-components-react/pull/1905): Models tree: Category nodes under a model now load faster on some large iModels.
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
 ## 4.2.0
 
 ### Minor Changes
