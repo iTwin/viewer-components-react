@@ -13,14 +13,14 @@ import {
   insertSpatialCategory,
   insertSubModel,
 } from "test-utilities";
-import { BaseIdsCache } from "../../../../tree-widget-react/shared/internal/caches/BaseIdsCache.js";
 import {
   CLASS_NAME_DefinitionContainer,
   CLASS_NAME_Element,
   CLASS_NAME_SubCategory,
 } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { getClassesByView } from "../../../../tree-widget-react/shared/internal/Utils.js";
-import { CategoriesTreeIdsCache } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsCache.js";
+import { SharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
+import { getClassesByPerspective } from "../../../../tree-widget-react/shared/internal/Utils.js";
+import { CategoriesTreeIdsProvider } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsProvider.js";
 import { TestSchema } from "../../../IModelUtils.js";
 import { validateHierarchyVisibility } from "../../../shared/VisibilityValidation.js";
 import { createIModelAccess } from "../../Common.js";
@@ -40,14 +40,14 @@ import type { TreeWidgetTestingViewport } from "../../TreeUtils.js";
 export function createCategoryHierarchyNode(props: {
   id: Id64String;
   hasChildren?: boolean;
-  viewType?: "2d" | "3d";
+  perspective?: "2d" | "3d";
   parentKeys?: Array<InstanceKey | ClassGroupingNodeKey>;
   search?: NonGroupingHierarchyNode["search"];
   modelIds?: Id64Array;
   hasSubCategories?: boolean;
   parentElementsPath?: ParentElementsPath;
 }): NonGroupingHierarchyNode {
-  const { categoryClass } = getClassesByView(props.viewType ?? "3d");
+  const { categoryClass } = getClassesByPerspective(props.perspective ?? "3d");
   return {
     key: {
       type: "instances",
@@ -153,12 +153,12 @@ export function createElementHierarchyNode(props: {
   categoryId: Id64String | undefined;
   hasChildren?: boolean;
   elementId: Id64String;
-  viewType?: "2d" | "3d";
+  perspective?: "2d" | "3d";
   parentKeys?: Array<InstanceKey | ClassGroupingNodeKey>;
   parentElementsPath?: ParentElementsPath;
   search?: NonGroupingHierarchyNode["search"];
 }): NonGroupingHierarchyNode {
-  const { elementClass } = getClassesByView(props.viewType ?? "3d");
+  const { elementClass } = getClassesByPerspective(props.perspective ?? "3d");
   return {
     key: {
       type: "instances",
@@ -180,8 +180,8 @@ export function createElementHierarchyNode(props: {
 }
 
 /** @internal */
-export function createModelHierarchyNode(props: { id: Id64String; hasChildren?: boolean; viewType?: "2d" | "3d" }): NonGroupingHierarchyNode {
-  const { modelClass } = getClassesByView(props.viewType ?? "3d");
+export function createModelHierarchyNode(props: { id: Id64String; hasChildren?: boolean; perspective?: "2d" | "3d" }): NonGroupingHierarchyNode {
+  const { modelClass } = getClassesByPerspective(props.perspective ?? "3d");
   return {
     key: {
       type: "instances",
@@ -197,12 +197,12 @@ export function createModelHierarchyNode(props: { id: Id64String; hasChildren?: 
   };
 }
 
-export function getInsertFunctionByViewType(viewType: "2d" | "3d") {
-  const insertCategory = viewType === "3d" ? insertSpatialCategory : insertDrawingCategory;
-  const insertElement = viewType === "3d" ? insertPhysicalElement : insertDrawingGraphic;
-  const insertElementsModel = viewType === "3d" ? insertPhysicalModelWithPartition : insertDrawingModelWithPartition;
+export function getInsertFunctionByPerspective(perspective: "2d" | "3d") {
+  const insertCategory = perspective === "3d" ? insertSpatialCategory : insertDrawingCategory;
+  const insertElement = perspective === "3d" ? insertPhysicalElement : insertDrawingGraphic;
+  const insertElementsModel = perspective === "3d" ? insertPhysicalModelWithPartition : insertDrawingModelWithPartition;
   const insertElementsSubModel =
-    viewType === "3d"
+    perspective === "3d"
       ? insertPhysicalSubModel
       : (props: { txn: EditTxn; modeledElementId: string }) =>
           insertSubModel({
@@ -212,7 +212,7 @@ export function getInsertFunctionByViewType(viewType: "2d" | "3d") {
   const insertModeledElement = (props: { txn: EditTxn; modelId: Id64String; categoryId: Id64String; parentId?: ElementId; userLabel?: string }) =>
     insertElement({
       ...props,
-      classFullName: `${TestSchema.Name}.${viewType === "3d" ? TestSchema.ModeledElement3dClassName : TestSchema.ModeledElement2dClassName}`,
+      classFullName: `${TestSchema.Name}.${perspective === "3d" ? TestSchema.ModeledElement3dClassName : TestSchema.ModeledElement2dClassName}`,
     });
   return { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement };
 }
@@ -261,16 +261,20 @@ export async function validateCategoriesTreeHierarchyVisibility(props: Omit<Prop
   });
 }
 
-export function createAccessAndCache({ imodelConnection, viewType }: { imodelConnection: IModelConnection; viewType: "2d" | "3d" }): {
+export function createAccessAndIdsProvider({ imodelConnection, perspective }: { imodelConnection: IModelConnection; perspective: "2d" | "3d" }): {
   imodelAccess: IModelAccess;
-  idsCache: CategoriesTreeIdsCache;
+  idsProvider: CategoriesTreeIdsProvider;
 } {
   const imodelAccess = createIModelAccess(imodelConnection);
-  const baseIdsCache = new BaseIdsCache({ queryExecutor: imodelAccess, elementClassName: getClassesByView(viewType).elementClass, type: viewType });
-  const idsCache = new CategoriesTreeIdsCache({ queryExecutor: imodelAccess, type: viewType, baseIdsCache });
+  const sharedIdsProvider = new SharedIdsProvider({
+    queryExecutor: imodelAccess,
+    elementClassName: getClassesByPerspective(perspective).elementClass,
+    perspective,
+  });
+  const idsProvider = new CategoriesTreeIdsProvider({ queryExecutor: imodelAccess, type: perspective, sharedIdsProvider });
 
   return {
     imodelAccess,
-    idsCache,
+    idsProvider,
   };
 }

@@ -15,11 +15,11 @@ import { act, renderHook } from "@testing-library/react";
 import { TooManySearchMatches } from "../../../tree-widget-react/shared/components/EmptyTree.js";
 import { SharedTreeContextProvider } from "../../../tree-widget-react/shared/contexts/SharedTreeContext.js";
 import { CLASS_NAME_DefinitionModel } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { getClassesByView } from "../../../tree-widget-react/shared/internal/Utils.js";
+import { getClassesByPerspective } from "../../../tree-widget-react/shared/internal/Utils.js";
 import { useCategoriesTree } from "../../../tree-widget-react/trees/categories-tree/UseCategoriesTree.js";
 import { buildIModel } from "../../IModelUtils.js";
 import { createFakeViewport, createIModelAccess } from "../Common.js";
-import { getInsertFunctionByViewType } from "./internal/Utils.js";
+import { getInsertFunctionByPerspective } from "./internal/Utils.js";
 
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { EC, InstanceKey, Props } from "@itwin/presentation-shared";
@@ -55,7 +55,7 @@ describe("Categories tree", () => {
       let keys: { category: InstanceKey; elements: InstanceKey[] };
 
       beforeAll(async () => {
-        const { insertCategory, insertElement, insertElementsModel } = getInsertFunctionByViewType("3d");
+        const { insertCategory, insertElement, insertElementsModel } = getInsertFunctionByPerspective("3d");
         const setupResult = await buildIModel(async (imodel) =>
           withEditTxn(imodel, (txn) => {
             const model = insertElementsModel({ txn, codeValue: "model" });
@@ -84,7 +84,7 @@ describe("Categories tree", () => {
         using hook = renderUseCategoriesTreeHook({
           imodelConnection,
           hierarchyConfig: { elements: { nodes: "include" } },
-          viewType: "3d",
+          perspective: "3d",
           searchText: "matching element",
           searchLimit: limit,
         });
@@ -97,7 +97,7 @@ describe("Categories tree", () => {
                   identifier: keys.category,
                   options: { autoExpand: true },
                   children: keys.elements.map((element) => ({
-                    identifier: { ...element, className: getClassesByView("3d").elementClass },
+                    identifier: { ...element, className: getClassesByPerspective("3d").elementClass },
                     options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } },
                   })),
                 },
@@ -109,9 +109,10 @@ describe("Categories tree", () => {
       });
     });
 
-    ["2d" as const, "3d" as const].forEach((viewType) => {
-      describe(`${viewType} view`, () => {
-        const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByViewType(viewType);
+    ["2d" as const, "3d" as const].forEach((perspective) => {
+      describe(`${perspective} perspective`, () => {
+        const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } =
+          getInsertFunctionByPerspective(perspective);
 
         it("finds definition container by label", async () => {
           await using buildIModelResult = await buildIModel(async (imodel) =>
@@ -130,7 +131,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             { identifier: keys.definitionContainer, options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } } },
@@ -151,7 +152,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual(
             [],
@@ -173,7 +174,7 @@ describe("Categories tree", () => {
             imodelConnection,
             hierarchyConfig: { categories: { withoutElements: "include" } },
             searchText: "Test",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             { identifier: keys.definitionContainer, options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } } },
@@ -197,7 +198,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
 
           const abortController1 = new AbortController();
@@ -239,7 +240,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -265,7 +266,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual(
             [],
@@ -289,7 +290,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -318,7 +319,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "SubCategory1",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -355,7 +356,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "_",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             { identifier: keys.category1, options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } } },
@@ -364,7 +365,7 @@ describe("Categories tree", () => {
           hook.rerender({
             imodelConnection,
             searchText: "%",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             { identifier: keys.category2, options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } } },
@@ -391,7 +392,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "_",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -404,7 +405,7 @@ describe("Categories tree", () => {
           hook.rerender({
             imodelConnection,
             searchText: "%",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -432,7 +433,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
 
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
@@ -442,7 +443,7 @@ describe("Categories tree", () => {
           hook.rerender({
             imodelConnection,
             searchText: "cat",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual(
             [],
@@ -470,7 +471,7 @@ describe("Categories tree", () => {
           using hook = renderUseCategoriesTreeHook({
             imodelConnection,
             searchText: "Test",
-            viewType,
+            perspective,
           });
 
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
@@ -480,7 +481,7 @@ describe("Categories tree", () => {
           hook.rerender({
             imodelConnection,
             searchText: "SubCategory1",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -493,7 +494,7 @@ describe("Categories tree", () => {
           hook.rerender({
             imodelConnection,
             searchText: "SubCategory2",
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -525,7 +526,7 @@ describe("Categories tree", () => {
             imodelConnection,
             hierarchyConfig: { elements: { nodes: "include" } },
             searchText: `[${briefcaseId}-${localId}]`,
-            viewType,
+            perspective,
           });
           expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
             {
@@ -537,7 +538,7 @@ describe("Categories tree", () => {
                   options: { autoExpand: true },
                   children: [
                     {
-                      identifier: { ...keys.element, className: getClassesByView(viewType).elementClass },
+                      identifier: { ...keys.element, className: getClassesByPerspective(perspective).elementClass },
                       options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } },
                     },
                   ],
@@ -549,7 +550,7 @@ describe("Categories tree", () => {
 
         describe("intermediate categories", () => {
           const showElementsConfig = { elements: { nodes: "include" as const } };
-          const { elementClass, modelClass } = getClassesByView(viewType);
+          const { elementClass, modelClass } = getClassesByPerspective(perspective);
           it("finds child element with different category than parent (intermediate category in path)", async () => {
             await using buildIModelResult = await buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
@@ -573,7 +574,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: showElementsConfig,
               searchText: "child",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
               {
@@ -623,7 +624,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: showElementsConfig,
               searchText: "child",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
               {
@@ -668,7 +669,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: showElementsConfig,
               searchText: "catB",
-              viewType,
+              perspective,
             });
             const paths = await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }));
             // Should find the category as an intermediate category path (under parentElement)
@@ -719,7 +720,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: showElementsConfig,
               searchText: "modeling element",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
               {
@@ -780,7 +781,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: showElementsConfig,
               searchText: "modeling element",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
               {
@@ -836,7 +837,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: showElementsConfig,
               searchText: "catB",
-              viewType,
+              perspective,
             });
             const paths = await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }));
             expect(paths).toEqual([
@@ -891,7 +892,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: { categories: { withoutElements: "include" } },
               searchText: "TestDC",
-              viewType,
+              perspective,
               onCategoriesFiltered,
             });
             await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }));
@@ -905,7 +906,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: { categories: { withoutElements: "exclude" } },
               searchText: "TestDC",
-              viewType,
+              perspective,
               onCategoriesFiltered,
             });
             await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }));
@@ -917,7 +918,7 @@ describe("Categories tree", () => {
 
         describe("elements.excludedClasses", () => {
           const showElementsConfig = { elements: { nodes: "include" as const } };
-          const elementClassName: EC.FullClassNameDotNotation = viewType === "3d" ? "Generic.PhysicalObject" : "BisCore.DrawingGraphic";
+          const elementClassName: EC.FullClassNameDotNotation = perspective === "3d" ? "Generic.PhysicalObject" : "BisCore.DrawingGraphic";
           const subModeledElementBaseClassName: EC.FullClassNameDotNotation = "BisCore.ISubModeledElement";
 
           it("excludes elements of excluded classes from search paths", async () => {
@@ -934,7 +935,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: { elements: { ...showElementsConfig.elements, excludedClasses: [elementClassName] } },
               searchText: "matching",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual(
               [],
@@ -955,7 +956,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: { elements: { ...showElementsConfig.elements, excludedClasses: [subModeledElementBaseClassName] } },
               searchText: "matching",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual(
               [],
@@ -979,7 +980,7 @@ describe("Categories tree", () => {
                 Props<typeof useCategoriesTree>["hierarchyConfig"]
               >,
               searchText: "matching",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
               { identifier: keys.excludedCategory, options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } } },
@@ -1007,7 +1008,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: { elements: { ...showElementsConfig.elements, excludedClasses: [elementClassName] } },
               searchText: "matching",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual(
               [],
@@ -1035,7 +1036,7 @@ describe("Categories tree", () => {
               imodelConnection,
               hierarchyConfig: { elements: { ...showElementsConfig.elements, excludedClasses: [subModeledElementBaseClassName] } },
               searchText: "matching",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual(
               [],
@@ -1062,7 +1063,7 @@ describe("Categories tree", () => {
                 Props<typeof useCategoriesTree>["hierarchyConfig"]
               >,
               searchText: "matching",
-              viewType,
+              perspective,
             });
             expect(await act(async () => hook.result.current.treeProps.getSearchPaths?.({ imodelAccess, abortSignal: new AbortController().signal }))).toEqual([
               { identifier: keys.excludedCategory, options: { autoExpand: { groupingLevel: Number.MAX_SAFE_INTEGER } } },
@@ -1075,10 +1076,10 @@ describe("Categories tree", () => {
 });
 
 function renderUseCategoriesTreeHook(
-  props: Omit<Props<typeof useCategoriesTree>, "activeView"> & { imodelConnection: IModelConnection; viewType: "2d" | "3d" },
+  props: Omit<Props<typeof useCategoriesTree>, "activeView"> & { imodelConnection: IModelConnection; perspective: "2d" | "3d" },
 ) {
   const result = renderHook(
-    (hookProps) => useCategoriesTree({ activeView: createFakeViewport({ iModel: props.imodelConnection, viewType: props.viewType }), ...hookProps }),
+    (hookProps) => useCategoriesTree({ activeView: createFakeViewport({ iModel: props.imodelConnection, viewType: props.perspective }), ...hookProps }),
     {
       initialProps: props,
       wrapper: ({ children }) => <SharedTreeContextProvider>{children}</SharedTreeContextProvider>,
