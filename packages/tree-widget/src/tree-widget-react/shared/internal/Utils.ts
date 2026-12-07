@@ -221,6 +221,34 @@ export function extendObject<TBase extends object, TExtension extends object>({
 }
 
 /**
+ * Returns a function that caches the result of its last call and reuses it while called with the same set of ids,
+ * regardless of their order.
+ * @internal
+ */
+export function memoizeLastByIds<TResult>(func: (ids: Id64Array) => TResult): (ids: Id64Array) => TResult {
+  let last: { ids: Set<Id64String>; result: TResult } | undefined;
+  return (ids) => {
+    const idsSet = new Set(ids);
+    if (last === undefined || !areSetsEqual(last.ids, idsSet)) {
+      last = { ids: idsSet, result: func(ids) };
+    }
+    return last.result;
+  };
+}
+
+function areSetsEqual<T>(lhs: ReadonlySet<T>, rhs: ReadonlySet<T>): boolean {
+  if (lhs.size !== rhs.size) {
+    return false;
+  }
+  for (const value of lhs) {
+    if (!rhs.has(value)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Same as `Id64.iterable`, but accepts read-only collections.
  *
  * TODO: replace with `Id64.iterable` once `@itwin/core-bentley` peer dependency is bumped to `5.15` or later.

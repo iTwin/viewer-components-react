@@ -185,7 +185,7 @@ function useCategoriesCachedVisibility(props: {
   hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
 }) {
   const { activeView, idsProvider, perspective, componentId, hierarchyConfig } = props;
-  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<CategoriesTreeIdsProvider, CategoriesTreeSearchTargets>({
+  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<CategoriesTreeIdsProvider, CategoriesTreeSearchTargets>({
     activeView,
     idsProvider,
     createSearchResultsTree: useCallback(
@@ -199,10 +199,6 @@ function useCategoriesCachedVisibility(props: {
     ),
     componentId,
   });
-
-  useEffect(() => {
-    idsProvider.clearFilteredElementsModels();
-  }, [searchPaths, idsProvider]);
 
   return {
     visibilityHandlerFactory,

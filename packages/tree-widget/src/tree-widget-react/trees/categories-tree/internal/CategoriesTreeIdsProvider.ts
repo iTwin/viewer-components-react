@@ -9,7 +9,7 @@ import { createCategoriesTreeIdsProvider as createTreeDefinitionsCategoriesTreeI
 import { catchBeSQLiteInterrupts } from "../../../shared/internal/hooks/UseErrorState.js";
 import { getSharedIdsLookups } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import { toObservable, toVoidPromise } from "../../../shared/internal/Rxjs.js";
-import { extendObject, getClassesByPerspective } from "../../../shared/internal/Utils.js";
+import { extendObject, getClassesByPerspective, memoizeLastByIds } from "../../../shared/internal/Utils.js";
 
 import type { Observable } from "rxjs";
 import type { Id64Arg, Id64Array } from "@itwin/core-bentley";
@@ -38,10 +38,8 @@ export interface CategoriesTreeIdsProvider extends Omit<TreeDefinitionsCategorie
   getAllContainedCategories(props: {
     definitionContainerIds: Id64Arg;
   }): Observable<{ id: CategoryId; hasElements: boolean; isTopMostElementCategory: boolean }>;
-  /** Returns models of the given filtered elements. The result is cached until `clearFilteredElementsModels` is called. */
+  /** Returns models of the given filtered elements. The result of the last call is cached and reused while called with the same elements. */
   getFilteredElementsModels(filteredElementIds: Id64Array): Observable<Map<ElementId, ModelId>>;
-  /** Clears cache of `getFilteredElementsModels`. */
-  clearFilteredElementsModels(): void;
 }
 
 /**
@@ -62,7 +60,6 @@ export function createCategoriesTreeIdsProvider(props: {
   const componentId = Guid.createValue();
   const componentName = "CategoriesTreeIdsProvider";
   const { elementClass } = getClassesByPerspective(perspective);
-  let filteredElementsModels: Observable<Map<ElementId, ModelId>> | undefined;
 
   function getContainedCategories(definitionContainerIds: Id64Arg): Observable<CachedCategoryInfo> {
     return toObservable(
@@ -95,6 +92,16 @@ export function createCategoriesTreeIdsProvider(props: {
     );
   }
 
+  const getFilteredElementsModels = memoizeLastByIds((filteredElementIds): Observable<Map<ElementId, ModelId>> => {
+    if (Id64.sizeOf(filteredElementIds) === 0) {
+      return of(new Map<ElementId, ModelId>());
+    }
+    return queryFilteredElementsModels(filteredElementIds).pipe(
+      reduce((acc, { modelId, id }) => acc.set(id, modelId), new Map<ElementId, ModelId>()),
+      shareReplay(),
+    );
+  });
+
   return extendObject({
     base: treeDefinitionsIdsProvider,
     extension: {
@@ -117,19 +124,7 @@ export function createCategoriesTreeIdsProvider(props: {
               ),
             ),
           ),
-      getFilteredElementsModels: (filteredElementIds: Id64Array) => {
-        if (Id64.sizeOf(filteredElementIds) === 0) {
-          return of(new Map<ElementId, ModelId>());
-        }
-        filteredElementsModels ??= queryFilteredElementsModels(filteredElementIds).pipe(
-          reduce((acc, { modelId, id }) => acc.set(id, modelId), new Map<ElementId, ModelId>()),
-          shareReplay(),
-        );
-        return filteredElementsModels;
-      },
-      clearFilteredElementsModels: () => {
-        filteredElementsModels = undefined;
-      },
+      getFilteredElementsModels,
     },
   });
 }

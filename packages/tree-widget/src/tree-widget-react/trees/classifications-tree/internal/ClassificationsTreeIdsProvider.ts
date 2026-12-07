@@ -10,7 +10,7 @@ import { CLASS_NAMES } from "../../../shared/internal/ClassNameDefinitions.js";
 import { catchBeSQLiteInterrupts } from "../../../shared/internal/hooks/UseErrorState.js";
 import { getSharedIdsLookups } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import { toObservable, toVoidPromise } from "../../../shared/internal/Rxjs.js";
-import { createWhereClause, extendObject, getOrCreate } from "../../../shared/internal/Utils.js";
+import { createWhereClause, extendObject, getOrCreate, memoizeLastByIds } from "../../../shared/internal/Utils.js";
 
 import type { Observable } from "rxjs";
 import type { Id64Arg, Id64Array, Id64String } from "@itwin/core-bentley";
@@ -47,10 +47,8 @@ export interface ClassificationsTreeIdsProvider extends TreeDefinitionsClassific
   preloadClassifications(): Promise<void>;
   /** Returns categories related to the given classifications, classification tables and their child classifications. */
   getAllContainedCategories(classificationOrTableIds: Id64Arg): Observable<CategoryId>;
-  /** Returns models and categories of the given filtered elements. The result is cached until `clearFilteredElementsData` is called. */
+  /** Returns models and categories of the given filtered elements. The result of the last call is cached and reused while called with the same elements. */
   getFilteredElementsData(props: { elementIds: Id64Array }): Observable<Map<ElementId, { categoryId: Id64String; modelId: Id64String }>>;
-  /** Clears cache of `getFilteredElementsData`. */
-  clearFilteredElementsData(): void;
 }
 
 /**
@@ -71,7 +69,15 @@ export function createClassificationsTreeIdsProvider(props: {
   const componentId = Guid.createValue();
   const componentName = "ClassificationsTreeIdsProvider";
   let cachedClassificationCategories: Observable<Map<ClassificationId, CategoryId[]>> | undefined;
-  let filteredElementsData: Observable<Map<ElementId, { categoryId: Id64String; modelId: Id64String }>> | undefined;
+  const getFilteredElementsData = memoizeLastByIds((elementIds): Observable<Map<ElementId, { categoryId: Id64String; modelId: Id64String }>> => {
+    if (Id64.sizeOf(elementIds) === 0) {
+      return of(new Map());
+    }
+    return queryFilteredElementsData(elementIds).pipe(
+      reduce((acc, { modelId, id, categoryId }) => acc.set(id, { modelId, categoryId }), new Map<ElementId, { categoryId: Id64String; modelId: Id64String }>()),
+      shareReplay(),
+    );
+  });
 
   // By default, classification is related to categories of top-most elements classified by it. This can be overridden
   // with `classificationToCategoriesRelationshipSpecification`.
@@ -175,22 +181,7 @@ export function createClassificationsTreeIdsProvider(props: {
         } catch {}
       },
       getAllContainedCategories,
-      getFilteredElementsData: ({ elementIds }: { elementIds: Id64Array }) => {
-        if (Id64.sizeOf(elementIds) === 0) {
-          return of(new Map());
-        }
-        filteredElementsData ??= queryFilteredElementsData(elementIds).pipe(
-          reduce(
-            (acc, { modelId, id, categoryId }) => acc.set(id, { modelId, categoryId }),
-            new Map<ElementId, { categoryId: Id64String; modelId: Id64String }>(),
-          ),
-          shareReplay(),
-        );
-        return filteredElementsData;
-      },
-      clearFilteredElementsData: () => {
-        filteredElementsData = undefined;
-      },
+      getFilteredElementsData: ({ elementIds }: { elementIds: Id64Array }) => getFilteredElementsData(elementIds),
     },
   });
 }

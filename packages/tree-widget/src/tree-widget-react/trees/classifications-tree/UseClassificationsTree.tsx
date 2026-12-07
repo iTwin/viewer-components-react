@@ -3,7 +3,7 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import iconBisCategory3d from "@stratakit/icons/bis-category-3d.svg";
 import { EmptyTreeContent, NoSearchMatches, SearchUnknownError, TooManySearchMatches } from "../../shared/components/EmptyTree.js";
 import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js";
@@ -220,19 +220,13 @@ function getEmptyTreeContentComponent(searchText?: string, error?: Classificatio
 
 function useClassificationsCachedVisibility(props: { activeView: TreeWidgetViewport; idsProvider: ClassificationsTreeIdsProvider; componentId: GuidString }) {
   const { activeView, idsProvider, componentId } = props;
-  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<ClassificationsTreeIdsProvider, ClassificationsTreeSearchTargets>(
-    {
-      activeView,
-      idsProvider,
-      createSearchResultsTree,
-      createTreeSpecificVisibilityHandler,
-      componentId,
-    },
-  );
-
-  useEffect(() => {
-    idsProvider.clearFilteredElementsData();
-  }, [searchPaths, idsProvider]);
+  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<ClassificationsTreeIdsProvider, ClassificationsTreeSearchTargets>({
+    activeView,
+    idsProvider,
+    createSearchResultsTree,
+    createTreeSpecificVisibilityHandler,
+    componentId,
+  });
 
   return {
     visibilityHandlerFactory,
