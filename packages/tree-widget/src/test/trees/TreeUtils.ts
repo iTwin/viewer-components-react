@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { BeEvent, Id64 } from "@itwin/core-bentley";
-import { getOrCreate } from "../../tree-widget-react/shared/internal/Utils.js";
+import { getOrCreate, iterateId64 } from "../../tree-widget-react/shared/internal/Utils.js";
 
 import type { Id64Arg, Id64String } from "@itwin/core-bentley";
 import type { NonGroupingHierarchyNode } from "@itwin/presentation-hierarchies";
@@ -67,8 +67,8 @@ export function createTreeWidgetTestingViewport({
     }
     subCategoryMap.set(getDefaultSubCategoryId(entry.categoryId), { isVisible: !!visibleByDefault });
   }
-  let alwaysDrawn = new Set<ElementId>();
-  let neverDrawn = new Set<ElementId>();
+  let alwaysDrawn: ReadonlySet<ElementId> = new Set<ElementId>();
+  let neverDrawn: ReadonlySet<ElementId> = new Set<ElementId>();
   const perModelCategoryOverrides = new Map<ModelId, Map<CategoryId, { override: "show" | "hide" | "none" }>>();
   let isExclusive = false;
   const onAlwaysDrawnChanged = { shouldFireOnRender: false, event: new BeEvent<() => void>() };
@@ -92,7 +92,7 @@ export function createTreeWidgetTestingViewport({
       return isExclusive;
     },
     changeCategoryDisplay: (props) => {
-      for (const categoryId of Id64.iterable(props.categoryIds)) {
+      for (const categoryId of iterateId64(props.categoryIds)) {
         categories.set(categoryId, { isVisible: props.display });
         if (props.enableAllSubCategories && props.display) {
           const entry = subCategories.get(categoryId);
@@ -105,7 +105,7 @@ export function createTreeWidgetTestingViewport({
       onDisplayedCategoriesChanged.shouldFireOnRender = true;
     },
     changeModelDisplay: (props) => {
-      for (const modelId of Id64.iterable(props.modelIds)) {
+      for (const modelId of iterateId64(props.modelIds)) {
         models.set(modelId, { isVisible: props.display });
       }
       onDisplayedModelsChanged.shouldFireOnRender = true;
@@ -136,9 +136,9 @@ export function createTreeWidgetTestingViewport({
       onAlwaysDrawnChanged.shouldFireOnRender = true;
     },
     setPerModelCategoryOverride: (props) => {
-      for (const modelId of Id64.iterable(props.modelIds)) {
+      for (const modelId of iterateId64(props.modelIds)) {
         const entry = getOrCreate({ map: perModelCategoryOverrides, key: modelId, createFunc: () => new Map() });
-        for (const categoryId of Id64.iterable(props.categoryIds)) {
+        for (const categoryId of iterateId64(props.categoryIds)) {
           entry.set(categoryId, { override: props.override });
         }
       }
@@ -153,7 +153,7 @@ export function createTreeWidgetTestingViewport({
     },
     clearPerModelCategoryOverrides: (props) => {
       for (const [modelId, categoryMap] of perModelCategoryOverrides) {
-        if (props?.modelIds && !Id64.has(props.modelIds, modelId)) {
+        if (props?.modelIds && ![...iterateId64(props.modelIds)].includes(modelId)) {
           continue;
         }
         const categoryIds = [...categoryMap.keys()];

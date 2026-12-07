@@ -5,8 +5,21 @@
 
 import { PerModelCategoryVisibility } from "@itwin/core-frontend";
 
-import type { BeEvent, Id64Arg, Id64String } from "@itwin/core-bentley";
+import type { BeEvent, Id64Arg, Id64Set, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection, Viewport } from "@itwin/core-frontend";
+import type { ReadonlyId64Arg } from "./internal/Types.js";
+
+// iTwin.js Core `Viewport` APIs take mutable `Id64Arg` / `Id64Set` even though they don't modify them, so read-only
+// arguments are cast. TODO: remove these casts once https://github.com/iTwin/itwinjs-core/issues/10069 is resolved.
+function castAsId64Arg(ids: ReadonlyId64Arg): Id64Arg {
+  return ids as Id64Arg;
+}
+
+// Before iTwin.js Core 5.16, `setNeverDrawn` / `setAlwaysDrawn` keep the given set and `clearNeverDrawn` / `clearAlwaysDrawn`
+// later clear it, so the caller's set is copied. TODO: pass the set as-is once the minimum Core peer dependency is 5.16.
+function toId64Set(ids: ReadonlySet<Id64String>): Id64Set {
+  return new Set(ids);
+}
 
 /** @public */
 export type PerModelCategoryOverride = "show" | "hide" | "none";
@@ -26,13 +39,13 @@ export function createTreeWidgetViewport(viewport: Viewport): TreeWidgetViewport
     viewsModel: (modelId) => viewport.view.viewsModel(modelId),
     changeModelDisplay: (props) => {
       if (props.display) {
-        void viewport.addViewedModels(props.modelIds);
+        void viewport.addViewedModels(castAsId64Arg(props.modelIds));
         return;
       }
-      viewport.changeModelDisplay(props.modelIds, false);
+      viewport.changeModelDisplay(castAsId64Arg(props.modelIds), false);
     },
     viewsCategory: (categoryId) => viewport.view.viewsCategory(categoryId),
-    changeCategoryDisplay: (props) => viewport.changeCategoryDisplay(props.categoryIds, props.display, props.enableAllSubCategories, true),
+    changeCategoryDisplay: (props) => viewport.changeCategoryDisplay(castAsId64Arg(props.categoryIds), props.display, props.enableAllSubCategories, true),
     viewsSubCategory: (subCategoryId) => viewport.isSubCategoryVisible(subCategoryId),
     changeSubCategoryDisplay: (props) => viewport.changeSubCategoryDisplay(props.subCategoryId, props.display),
     get perModelCategoryOverrides() {
@@ -45,22 +58,23 @@ export function createTreeWidgetViewport(viewport: Viewport): TreeWidgetViewport
           : props.override === "hide"
             ? PerModelCategoryVisibility.Override.Hide
             : PerModelCategoryVisibility.Override.None;
-      viewport.perModelCategoryVisibility.setOverride(props.modelIds, props.categoryIds, override);
+      viewport.perModelCategoryVisibility.setOverride(castAsId64Arg(props.modelIds), castAsId64Arg(props.categoryIds), override);
     },
     getPerModelCategoryOverride: (props) => {
       const override = viewport.perModelCategoryVisibility.getOverride(props.modelId, props.categoryId);
       return override === PerModelCategoryVisibility.Override.Show ? "show" : override === PerModelCategoryVisibility.Override.Hide ? "hide" : "none";
     },
-    clearPerModelCategoryOverrides: (props) => viewport.perModelCategoryVisibility.clearOverrides(props?.modelIds),
+    clearPerModelCategoryOverrides: (props) =>
+      viewport.perModelCategoryVisibility.clearOverrides(props?.modelIds !== undefined ? castAsId64Arg(props.modelIds) : undefined),
     get neverDrawn() {
       return viewport.neverDrawn;
     },
-    setNeverDrawn: (props) => viewport.setNeverDrawn(props.elementIds),
+    setNeverDrawn: (props) => viewport.setNeverDrawn(toId64Set(props.elementIds)),
     clearNeverDrawn: () => viewport.clearNeverDrawn(),
     get alwaysDrawn() {
       return viewport.alwaysDrawn;
     },
-    setAlwaysDrawn: (props) => viewport.setAlwaysDrawn(props.elementIds, props.exclusive),
+    setAlwaysDrawn: (props) => viewport.setAlwaysDrawn(toId64Set(props.elementIds), props.exclusive),
     clearAlwaysDrawn: () => viewport.clearAlwaysDrawn(),
     get isAlwaysDrawnExclusive() {
       return viewport.isAlwaysDrawnExclusive;
@@ -132,7 +146,7 @@ export interface TreeWidgetViewport {
    * model visibility should not interfere with elements visibility.
    * - `false`, model display should be turned off. All elements which have that model should not be displayed in the viewport.
    */
-  changeModelDisplay: (props: { modelIds: Id64Arg; display: boolean }) => void;
+  changeModelDisplay: (props: { modelIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>; display: boolean }) => void;
   /**
    * Should return true if category specified by `categoryId` is visible in the viewport.
    *
@@ -158,7 +172,11 @@ export interface TreeWidgetViewport {
    * - `false`, category and its' sub-categories display should be turned off. All elements which have that category should not be displayed in the viewport,
    * unless element has per-model category `Show` override, or is in the `alwaysDrawn` set.
    */
-  changeCategoryDisplay: (props: { categoryIds: Id64Arg; display: boolean; enableAllSubCategories?: boolean }) => void;
+  changeCategoryDisplay: (props: {
+    categoryIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
+    display: boolean;
+    enableAllSubCategories?: boolean;
+  }) => void;
   /**
    * Should return true if sub-category specified by `subCategoryId` is visible in the viewport.
    *
@@ -182,11 +200,15 @@ export interface TreeWidgetViewport {
   /** Returns an iterable of per-model-category overrides. */
   perModelCategoryOverrides: Readonly<Iterable<{ modelId: Id64String; categoryId: Id64String; visible: boolean }>>;
   /** Should change the override state of one or more categories for one or more models. */
-  setPerModelCategoryOverride: (props: { modelIds: Id64Arg; categoryIds: Id64Arg; override: PerModelCategoryOverride }) => void;
+  setPerModelCategoryOverride: (props: {
+    modelIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
+    categoryIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
+    override: PerModelCategoryOverride;
+  }) => void;
   /** Should return the per-model category override. */
   getPerModelCategoryOverride: (props: { modelId: Id64String; categoryId: Id64String }) => PerModelCategoryOverride;
   /** Should remove per-model category override for the specified models. */
-  clearPerModelCategoryOverrides: (props?: { modelIds?: Id64Arg }) => void;
+  clearPerModelCategoryOverrides: (props?: { modelIds?: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String> }) => void;
   /**
    * Ids of elements which should not be displayed.
    *
@@ -194,7 +216,7 @@ export interface TreeWidgetViewport {
    */
   neverDrawn: ReadonlySet<Id64String> | undefined;
   /** Ids of elements which should not be displayed in the viewport, regardless of category and sub-category visibility. */
-  setNeverDrawn: (props: { elementIds: Set<Id64String> }) => void;
+  setNeverDrawn: (props: { elementIds: ReadonlySet<Id64String> }) => void;
   /** Should clear the set of never-drawn elements. */
   clearNeverDrawn: () => void;
   /**
@@ -212,7 +234,7 @@ export interface TreeWidgetViewport {
    *
    * When the `exclusive` prop is set to `true`, only the specified elements should be drawn.
    */
-  setAlwaysDrawn: (props: { elementIds: Set<Id64String>; exclusive?: boolean }) => void;
+  setAlwaysDrawn: (props: { elementIds: ReadonlySet<Id64String>; exclusive?: boolean }) => void;
   /** Should clear the set of always-drawn elements. */
   clearAlwaysDrawn: () => void;
   /**

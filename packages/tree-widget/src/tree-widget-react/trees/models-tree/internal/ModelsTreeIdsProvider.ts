@@ -9,15 +9,12 @@ import { toObservable } from "../../../shared/internal/Rxjs.js";
 import { extendObject } from "../../../shared/internal/Utils.js";
 
 import type { Observable } from "rxjs";
-import type { Id64String } from "@itwin/core-bentley";
 import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies";
 import type { ECSchemaProvider } from "@itwin/presentation-shared";
 import type { ModelsTreeIdsProvider as TreeDefinitionsModelsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
 import type { SharedIdsProvider } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
-import type { ModelId } from "../../../shared/internal/Types.js";
+import type { ModelId, ReadonlyId64Arg } from "../../../shared/internal/Types.js";
 import type { RequiredModelsTreeHierarchyConfiguration } from "../ModelsTreeDefinition.js";
-
-type ReadonlyId64Arg = Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
 
 /**
  * Provides subject and model IDs and search paths for models tree hierarchy, as well as additional data required by tree widget.

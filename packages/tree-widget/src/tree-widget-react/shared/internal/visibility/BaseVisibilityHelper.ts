@@ -143,11 +143,11 @@ export class BaseVisibilityHelper implements Disposable {
     return toObservable(this.#props.sharedIdsProvider.categories.getAllCategoriesOfElements()).pipe(
       map((categories) => {
         if (categories.size) {
-          this.#props.viewport.changeCategoryDisplay({ categoryIds: [...categories], display: false, enableAllSubCategories: false });
+          this.#props.viewport.changeCategoryDisplay({ categoryIds: categories, display: false, enableAllSubCategories: false });
         }
         this.#props.viewport.clearNeverDrawn();
         this.#props.viewport.clearPerModelCategoryOverrides();
-        this.#props.viewport.setAlwaysDrawn({ elementIds: this.#props.viewport.alwaysDrawn ? new Set([...this.#props.viewport.alwaysDrawn]) : new Set() });
+        this.#props.viewport.setAlwaysDrawn({ elementIds: this.#props.viewport.alwaysDrawn ?? new Set() });
       }),
     );
   }
