@@ -1,5 +1,19 @@
 # Change Log - @itwin/tree-widget-react
 
+## 4.2.1
+
+### Patch Changes
+
+- [#1905](https://github.com/iTwin/viewer-components-react/pull/1905): Models tree: Category nodes under a model now load faster on some large iModels.
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
+## 4.2.0
+
+### Minor Changes
+
+- [#1900](https://github.com/iTwin/viewer-components-react/pull/1900): Added support for `@stratakit/icons` v1. The peer dependency range is now `^0.4.7 || ^1.0.0`.
+- [#1893](https://github.com/iTwin/viewer-components-react/pull/1893): Show a disabled eye on tree nodes while their visibility is being determined.
+
 ## 4.1.0
 
 ### Minor Changes

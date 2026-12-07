@@ -168,6 +168,19 @@ test.describe("property grid", () => {
       await takeScreenshot(page, propertyWidget);
     });
 
+    test("single element selected - context menu - near viewport edge", async ({ page }) => {
+      const propertyWidget = await selectSingleElement(page);
+
+      const widgetBox = await propertyWidget.boundingBox();
+      const propertyBox = await propertyWidget.getByTitle("Is Private").boundingBox();
+      assert(widgetBox && propertyBox);
+      // widget is docked on the right, so this point is close to the viewport edge
+      await page.mouse.click(widgetBox.x + widgetBox.width - 30, propertyBox.y + propertyBox.height / 2, { button: "right" });
+      await page.getByRole("menuitem", { name: "Add to Favorite" }).waitFor();
+
+      await takeScreenshot(page, propertyWidget);
+    });
+
     test("single element selected - search", async ({ page }) => {
       const propertyWidget = await selectSingleElement(page);
       await propertyWidget.getByTitle("Is Private").waitFor();
