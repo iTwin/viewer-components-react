@@ -466,7 +466,7 @@ packages:
       '@itwin/core-quantity': ^4.0.0 || ^5.0.0
       '@itwin/core-react': 5.35.1
       '@itwin/imodel-components-react': 5.35.1
-      '@itwin/itwinui-react': 3.22.0
+      '@itwin/itwinui-react': ^3.15.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
       react-redux: ^7.2.2 || ^8.0.0 || ^9.0.0
@@ -498,7 +498,7 @@ packages:
       '@itwin/appui-abstract': ^4.0.0 || ^5.0.0
       '@itwin/core-bentley': ^4.0.0 || ^5.0.0
       '@itwin/core-react': 5.35.1
-      '@itwin/itwinui-react': 3.22.0
+      '@itwin/itwinui-react': ^3.15.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
@@ -570,7 +570,7 @@ packages:
     peerDependencies:
       '@itwin/appui-abstract': ^4.0.0 || ^5.0.0
       '@itwin/core-bentley': ^4.0.0 || ^5.0.0
-      '@itwin/itwinui-react': 3.22.0
+      '@itwin/itwinui-react': ^3.15.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
@@ -617,7 +617,7 @@ packages:
       '@itwin/core-geometry': ^4.0.0 || ^5.0.0
       '@itwin/core-quantity': ^4.0.0 || ^5.0.0
       '@itwin/core-react': 5.35.1
-      '@itwin/itwinui-react': 3.22.0
+      '@itwin/itwinui-react': ^3.15.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
 
@@ -763,6 +763,9 @@ packages:
 
   '@itwin/presentation-shared@3.0.0':
     resolution: {integrity: sha512-XG/1y2/q2ch9dzs3dgFPsqEmMZ6G1EVIwrI1SqeDvjbbyIziIvW1lA0XJn1/4lB08hLM8vdO/7uee8lbHKk/LQ==}
+
+  '@itwin/presentation-tree-definitions@0.3.5':
+    resolution: {integrity: sha512-STg97Ku1zyJTWSLwN1QDN3B6kJJ0jtm5BGbb+4lPjks6IIFNOBaU8T4XY4Vhi26QS8uuR1KcHgX7vCaNFbrKnQ==}
 
   '@itwin/tree-widget-react@file:../../packages/tree-widget':
     resolution: {directory: ../../packages/tree-widget, type: directory}
@@ -1254,15 +1257,6 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
-  '@tanstack/react-virtual@3.14.8':
-    resolution: {integrity: sha512-O39GJQpAYEJcIu3uN1//YtmhjSEOyw75vg9CKCatBDPiD5hKtZQoJHfferyrB/LdOD3UWaoMLWtdEjarwIwdDw==}
-    peerDependencies:
-      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
-  '@tanstack/virtual-core@3.17.6':
-    resolution: {integrity: sha512-h0/Ebo18CkOrChlQIhNtQkM5ySUnh/GumQ/D1st3hG2HWUPEF+ILUc2k29UtivCi/9G7w7G3/f7Xyd5cCFbKBw==}
 
   '@tanstack/virtual-core@3.19.16':
     resolution: {integrity: sha512-bdHBFIYGLvR/yb7slnoR+PdbgxBnLG2emsjxpOrXBbY9scz6hNyCYJqA2oXEF/xOYcy8iyxO413qMgBbwkBjmQ==}
@@ -4556,7 +4550,7 @@ snapshots:
       '@floating-ui/react': 0.27.20(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@itwin/itwinui-illustrations-react': 2.1.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@swc/helpers': 0.5.23
-      '@tanstack/react-virtual': 3.14.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@tanstack/react-virtual': 3.14.31(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       classnames: 2.5.1
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
@@ -4713,6 +4707,13 @@ snapshots:
       '@itwin/core-bentley': 5.15.2
       rxjs: 7.8.2
 
+  '@itwin/presentation-tree-definitions@0.3.5':
+    dependencies:
+      '@itwin/core-bentley': 5.15.2
+      '@itwin/presentation-hierarchies': 2.3.0
+      '@itwin/presentation-shared': 3.0.0
+      rxjs: 7.8.2
+
   '@itwin/tree-widget-react@file:../../packages/tree-widget(9d483e8a90b619fabc434d5ba25c580d)':
     dependencies:
       '@itwin/appui-abstract': 5.14.3(@itwin/core-bentley@5.14.3)
@@ -4729,6 +4730,7 @@ snapshots:
       '@itwin/presentation-hierarchies': 2.3.0
       '@itwin/presentation-hierarchies-react': 2.2.0(b7cfd6ac74a06770c430c9f7827f84e9)
       '@itwin/presentation-shared': 3.0.0
+      '@itwin/presentation-tree-definitions': 0.3.5
       '@itwin/unified-selection': 2.0.4
       '@mui/material': 9.5.0(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@mui/utils': 9.5.0(@types/react@18.3.31)(react@18.3.1)
@@ -4751,7 +4753,7 @@ snapshots:
 
   '@itwin/unified-selection@1.8.7':
     dependencies:
-      '@itwin/core-bentley': 5.14.3
+      '@itwin/core-bentley': 5.15.2
       '@itwin/presentation-shared': 1.2.23
       rxjs: 7.8.2
       rxjs-for-await: 1.0.0(rxjs@7.8.2)
@@ -5222,14 +5224,6 @@ snapshots:
       '@tanstack/virtual-core': 3.19.16
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-
-  '@tanstack/react-virtual@3.14.8(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
-    dependencies:
-      '@tanstack/virtual-core': 3.17.6
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
-
-  '@tanstack/virtual-core@3.17.6': {}
 
   '@tanstack/virtual-core@3.19.16': {}
 
