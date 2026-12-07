@@ -148,8 +148,8 @@ describe("classifications tree", () => {
           excludedElementClassNames: hierarchyConfig.elements.excludedClasses,
           perspective: "3d",
         });
-        const idsProvider = createClassificationsTreeIdsProvider({ imodelAccess, hierarchyConfig });
-        const handler = createClassificationsTreeVisibilityHandler({ imodelAccess, idsProvider, sharedIdsProvider, viewport });
+        const idsProvider = createClassificationsTreeIdsProvider({ imodelAccess, hierarchyConfig, sharedIdsProvider });
+        const handler = createClassificationsTreeVisibilityHandler({ imodelAccess, idsProvider, viewport });
         const provider = createIModelHierarchyProvider({
           hierarchyDefinition: new ClassificationsTreeDefinition({
             idsProvider,

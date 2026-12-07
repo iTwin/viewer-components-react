@@ -474,8 +474,8 @@ describe("ModelsTreeVisibilityHandler", () => {
 
     describe("intermediate categories", () => {
       it("showing intermediate category under sub-model makes its elements visible", async () => {
-        const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.subModelIntermediateCategories;
-        using visibilityTestData = createVisibilityTestData({ imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, hierarchyConfig });
+        const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.subModelIntermediateCategories;
+        using visibilityTestData = createVisibilityTestData({ imodelConnection, idsProvider, imodelAccess, hierarchyConfig });
         const { handler, provider, viewport } = visibilityTestData;
 
         await handler.changeVisibility(
@@ -503,8 +503,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("showing element under intermediate category in sub-model makes it visible", async () => {
-        const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.subModelIntermediateCategories;
-        using visibilityTestData = createVisibilityTestData({ imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, hierarchyConfig });
+        const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.subModelIntermediateCategories;
+        using visibilityTestData = createVisibilityTestData({ imodelConnection, idsProvider, imodelAccess, hierarchyConfig });
         const { handler, provider, viewport } = visibilityTestData;
 
         await handler.changeVisibility(
@@ -532,11 +532,10 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("hiding intermediate category under sub-model makes its elements hidden", async () => {
-        const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.subModelIntermediateCategories;
+        const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.subModelIntermediateCategories;
         using visibilityTestData = createVisibilityTestData({
           imodelConnection,
           idsProvider,
-          sharedIdsProvider,
           imodelAccess,
           hierarchyConfig,
           visibleByDefault: true,

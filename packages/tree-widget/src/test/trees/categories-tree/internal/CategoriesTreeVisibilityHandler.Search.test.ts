@@ -31,7 +31,6 @@ import {
 import type { Id64Arg } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { HierarchySearchTree } from "@itwin/presentation-hierarchies";
-import type { SharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import type {
   CategoriesTreeHierarchyConfiguration,
   RequiredCategoriesTreeHierarchyConfiguration,
@@ -86,7 +85,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
           visibleByDefault,
           subCategoriesOfCategories,
           idsProvider,
-          sharedIdsProvider,
           imodelAccess,
         }: {
           searchPaths: HierarchySearchTree[];
@@ -96,7 +94,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
           hierarchyConfig?: CategoriesTreeHierarchyConfiguration;
           imodelAccess: IModelAccess;
           idsProvider: CategoriesTreeIdsProvider;
-          sharedIdsProvider: SharedIdsProvider;
         }) {
           const hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration = mergeWithDefaults({
             defaults: defaultHierarchyConfiguration,
@@ -113,7 +110,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
           const visibilityHandlerWithSearchPaths = createCategoriesTreeVisibilityHandler({
             idsProvider,
-            sharedIdsProvider,
             searchPaths,
             imodelAccess,
             viewport,
@@ -121,7 +117,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
           const defaultVisibilityHandler = createCategoriesTreeVisibilityHandler({
             idsProvider,
-            sharedIdsProvider,
             imodelAccess,
             viewport,
             hierarchyConfig,
@@ -184,7 +179,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
           using visibilityHandlerWithoutSearchPaths = createCategoriesTreeVisibilityHandler({
             idsProvider: accessAndIdsProvider.idsProvider,
-            sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
             searchPaths: undefined,
             imodelAccess: accessAndIdsProvider.imodelAccess,
             viewport,
@@ -264,7 +258,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               ],
               imodelAccess: accessAndIdsProvider.imodelAccess,
               idsProvider: accessAndIdsProvider.idsProvider,
-              sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
             });
           });
 
@@ -419,7 +412,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: createIModelResult.siblingCategory.id, subCategories: createIModelResult.defaultSiblingSubCategory.id },
               ],
               idsProvider: accessAndIdsProvider.idsProvider,
-              sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
               imodelAccess: accessAndIdsProvider.imodelAccess,
             });
             visibilityTestData.viewport.setNeverDrawn({
@@ -799,7 +791,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               subCategoriesOfCategories: [{ categoryId: createIModelResult.category.id, subCategories: createIModelResult.defaultSubCategory.id }],
               imodelAccess: accessAndIdsProvider.imodelAccess,
               idsProvider: accessAndIdsProvider.idsProvider,
-              sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
             });
             visibilityTestData.viewport.setNeverDrawn({
               elementIds: new Set([
@@ -1075,7 +1066,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               ],
               imodelAccess: accessAndIdsProvider.imodelAccess,
               idsProvider: accessAndIdsProvider.idsProvider,
-              sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
             });
             visibilityTestData.viewport.setNeverDrawn({
               elementIds: new Set([
@@ -1350,7 +1340,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               ],
               imodelAccess: accessAndIdsProvider.imodelAccess,
               idsProvider: accessAndIdsProvider.idsProvider,
-              sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
             });
             visibilityTestData.viewport.setNeverDrawn({
               elementIds: new Set([createIModelResult.modeledElement.id, createIModelResult.subModelElement1.id, createIModelResult.subModelElement2.id]),
@@ -1599,7 +1588,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               ],
               imodelAccess: accessAndIdsProvider.imodelAccess,
               idsProvider: accessAndIdsProvider.idsProvider,
-              sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
             });
           });
 
@@ -1939,7 +1927,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               ],
               imodelAccess: accessAndIdsProvider.imodelAccess,
               idsProvider: accessAndIdsProvider.idsProvider,
-              sharedIdsProvider: accessAndIdsProvider.sharedIdsProvider,
             });
           });
 

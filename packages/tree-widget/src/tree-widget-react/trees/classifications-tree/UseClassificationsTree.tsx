@@ -28,7 +28,6 @@ import type { EC } from "@itwin/presentation-shared";
 import type { VisibilityTreeProps } from "../../shared/components/VisibilityTree.js";
 import type { ExtendedVisibilityTreeRendererProps } from "../../shared/components/VisibilityTreeRenderer.js";
 import type { CreateSearchResultsTreeProps, CreateTreeSpecificVisibilityHandlerProps } from "../../shared/internal/hooks/UseCachedVisibility.js";
-import type { SharedIdsProvider } from "../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { SearchResultsTree } from "../../shared/internal/visibility/BaseSearchResultsTree.js";
 import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
 import type { FunctionProps } from "../../shared/Utils.js";
@@ -131,18 +130,17 @@ export function useClassificationsTree({
   );
   const componentId = useGuid();
 
-  const idsProviders = getClassificationsTreeIdsProviders({
+  const idsProvider = getClassificationsTreeIdsProvider({
     getIdsProvider,
     getSharedIdsProvider,
     imodel: activeView.iModel,
     hierarchyConfig,
     visibilityHandlerConfig,
   });
-  const { idsProvider } = idsProviders;
 
   const { visibilityHandlerFactory, onSearchPathsChanged } = useClassificationsCachedVisibility({
     activeView,
-    idsProviders,
+    idsProvider,
     componentId,
   });
 
@@ -220,27 +218,21 @@ function getEmptyTreeContentComponent(searchText?: string, error?: Classificatio
   return <EmptyTreeContent icon={iconBisCategory3d} />;
 }
 
-interface ClassificationsTreeIdsProviders {
-  idsProvider: ClassificationsTreeIdsProvider;
-  sharedIdsProvider: SharedIdsProvider;
-}
-
-function useClassificationsCachedVisibility(props: { activeView: TreeWidgetViewport; idsProviders: ClassificationsTreeIdsProviders; componentId: GuidString }) {
-  const { activeView, idsProviders, componentId } = props;
-  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<
-    ClassificationsTreeIdsProviders,
-    ClassificationsTreeSearchTargets
-  >({
-    activeView,
-    idsProvider: idsProviders,
-    createSearchResultsTree,
-    createTreeSpecificVisibilityHandler,
-    componentId,
-  });
+function useClassificationsCachedVisibility(props: { activeView: TreeWidgetViewport; idsProvider: ClassificationsTreeIdsProvider; componentId: GuidString }) {
+  const { activeView, idsProvider, componentId } = props;
+  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<ClassificationsTreeIdsProvider, ClassificationsTreeSearchTargets>(
+    {
+      activeView,
+      idsProvider,
+      createSearchResultsTree,
+      createTreeSpecificVisibilityHandler,
+      componentId,
+    },
+  );
 
   useEffect(() => {
-    idsProviders.idsProvider.clearFilteredElementsData();
-  }, [searchPaths, idsProviders]);
+    idsProvider.clearFilteredElementsData();
+  }, [searchPaths, idsProvider]);
 
   return {
     visibilityHandlerFactory,
@@ -249,28 +241,27 @@ function useClassificationsCachedVisibility(props: { activeView: TreeWidgetViewp
 }
 
 async function createSearchResultsTree(
-  props: CreateSearchResultsTreeProps<ClassificationsTreeIdsProviders>,
+  props: CreateSearchResultsTreeProps<ClassificationsTreeIdsProvider>,
 ): Promise<SearchResultsTree<ClassificationsTreeSearchTargets>> {
   const { searchPaths, idsProvider, imodelAccess } = props;
   return createClassificationsSearchResultsTree({
-    idsProvider: idsProvider.idsProvider,
+    idsProvider,
     searchPaths,
     imodelAccess,
   });
 }
 
-function createTreeSpecificVisibilityHandler(props: CreateTreeSpecificVisibilityHandlerProps<ClassificationsTreeIdsProviders>) {
+function createTreeSpecificVisibilityHandler(props: CreateTreeSpecificVisibilityHandlerProps<ClassificationsTreeIdsProvider>) {
   const { info, idsProvider, viewport } = props;
   return new ClassificationsTreeVisibilityHandler({
     alwaysAndNeverDrawnElementInfo: info,
-    idsProvider: idsProvider.idsProvider,
-    sharedIdsProvider: idsProvider.sharedIdsProvider,
+    idsProvider,
     viewport,
   });
 }
 
 /** @internal */
-export function getClassificationsTreeIdsProviders({
+export function getClassificationsTreeIdsProvider({
   getSharedIdsProvider,
   getIdsProvider,
   imodel,
@@ -282,7 +273,7 @@ export function getClassificationsTreeIdsProviders({
   imodel: IModelConnection;
   hierarchyConfig: HierarchyConfigForClassificationsTreeIdsProvider;
   visibilityHandlerConfig?: VisibilityHandlerConfigForClassificationsTreeIdsProvider;
-}): ClassificationsTreeIdsProviders {
+}): ClassificationsTreeIdsProvider {
   const hierarchyConfigKey = `${hierarchyConfig.rootClassificationSystemCode}-${[...(hierarchyConfig.elements?.excludedClasses ?? [])].sort().join(",")}`;
   const visibilityHandlerConfigKey = visibilityHandlerConfig?.classificationToCategoriesRelationshipSpecification
     ? `${visibilityHandlerConfig.classificationToCategoriesRelationshipSpecification.fullClassName};${visibilityHandlerConfig.classificationToCategoriesRelationshipSpecification.source}`
@@ -290,19 +281,18 @@ export function getClassificationsTreeIdsProviders({
   const idsProviderKey = `${hierarchyConfigKey}-${visibilityHandlerConfigKey}-ClassificationsTreeIdsProvider`;
   return getIdsProvider({
     imodel,
-    createIdsProvider: (): ClassificationsTreeIdsProviders => ({
-      idsProvider: createClassificationsTreeIdsProvider({
+    createIdsProvider: () =>
+      createClassificationsTreeIdsProvider({
         imodelAccess: createIModelAccess({ imodel, hierarchyLevelSizeLimit: "unbounded" }),
         hierarchyConfig,
         visibilityHandlerConfig,
+        sharedIdsProvider: getSharedIdsProvider({
+          elementClassName: getClassesByPerspective("3d").elementClass,
+          excludedElementClassNames: hierarchyConfig.elements?.excludedClasses,
+          perspective: "3d",
+          imodel,
+        }),
       }),
-      sharedIdsProvider: getSharedIdsProvider({
-        elementClassName: getClassesByPerspective("3d").elementClass,
-        excludedElementClassNames: hierarchyConfig.elements?.excludedClasses,
-        perspective: "3d",
-        imodel,
-      }),
-    }),
     idsProviderKey,
   });
 }

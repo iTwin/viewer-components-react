@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { withEditTxn } from "@itwin/core-backend";
 import { IModel } from "@itwin/core-common";
 import { CLASS_NAMES } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { createSharedIdsProvider } from "../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
+import { createSharedIdsProvider, getSharedIdsLookups } from "../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import { toObservable } from "../../../tree-widget-react/shared/internal/Rxjs.js";
 import { buildIModel, insertGeometricModelWithPartition } from "../../IModelUtils.js";
 import { createIModelAccess, createIModelMock } from "../../trees/Common.js";
@@ -70,6 +70,35 @@ describe("SharedIdsProvider", () => {
       expect(count1).toEqual([{ categoryId, count: elementCount1 }]);
       expect(count2).toEqual([{ categoryId: categoryId2, count: elementCount2 }]);
       expect(stub).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("getSharedIdsLookups", () => {
+    it("returns shared lookups when tree ids provider exposes the same ones", () => {
+      const sharedIdsProvider = createProvider(createIModelMock({}));
+      const lookups = getSharedIdsLookups({
+        sharedIdsProvider,
+        treeIdsProvider: { models: sharedIdsProvider.models, categories: sharedIdsProvider.categories },
+      });
+      expect(lookups.models).toBe(sharedIdsProvider.models);
+      expect(lookups.subModeledElements).toBe(sharedIdsProvider.subModeledElements);
+      expect(lookups.categories).toBe(sharedIdsProvider.categories);
+      expect(lookups.subCategories).toBe(sharedIdsProvider.subCategories);
+      expect(lookups.elements).toBe(sharedIdsProvider.elements);
+    });
+
+    it("layers tree ids provider lookups on top of shared ones, keeping state live", async () => {
+      const sharedIdsProvider = createProvider(createIModelMock({ queryHandler: () => [] }));
+      const getModels = vi.fn();
+      const lookups = getSharedIdsLookups({ sharedIdsProvider, treeIdsProvider: { models: { getModels } } });
+      expect(lookups.models.getModels).toBe(getModels);
+      expect(lookups.models.preloadData).toBe(sharedIdsProvider.models.preloadData);
+      expect(lookups.categories).toBe(sharedIdsProvider.categories);
+
+      expect(lookups.models.state).toBe("not-requested");
+      await sharedIdsProvider.models.preloadData();
+      expect(sharedIdsProvider.models.state).not.toBe("not-requested");
+      expect(lookups.models.state).toBe(sharedIdsProvider.models.state);
     });
   });
 

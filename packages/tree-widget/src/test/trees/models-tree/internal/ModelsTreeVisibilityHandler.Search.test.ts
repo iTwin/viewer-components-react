@@ -43,7 +43,6 @@ import { validateNodeVisibility } from "./VisibilityValidation.js";
 import type { Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { Props } from "@itwin/presentation-shared";
-import type { SharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import type { ModelsTreeIdsProvider } from "../../../../tree-widget-react/trees/models-tree/internal/ModelsTreeIdsProvider.js";
 import type { RequiredModelsTreeHierarchyConfiguration } from "../../../../tree-widget-react/trees/models-tree/ModelsTreeDefinition.js";
 import type { createIModelAccess, IModelAccess } from "../../Common.js";
@@ -100,18 +99,16 @@ describe("ModelsTreeVisibilityHandler", () => {
       searchPaths,
       imodelAccess,
       idsProvider,
-      sharedIdsProvider,
     }: {
       imodelConnection: IModelConnection;
       searchPaths: HierarchySearchTree[];
       imodelAccess: IModelAccess;
       idsProvider: ModelsTreeIdsProvider;
-      sharedIdsProvider: SharedIdsProvider;
     }) {
       const hierarchyConfig = mergeWithDefaults({ defaults: defaultHierarchyConfiguration, overrides: { subjects: { root: "exclude" } } });
       const viewport = createTreeWidgetTestingViewport({ iModel: imodelConnection, viewType: "3d", visibleByDefault: undefined });
-      const visibilityHandlerWithSearchPaths = createModelsTreeVisibilityHandler({ idsProvider, sharedIdsProvider, imodelAccess, searchPaths, viewport });
-      const defaultVisibilityHandler = createModelsTreeVisibilityHandler({ idsProvider, sharedIdsProvider, imodelAccess, viewport });
+      const visibilityHandlerWithSearchPaths = createModelsTreeVisibilityHandler({ idsProvider, imodelAccess, searchPaths, viewport });
+      const defaultVisibilityHandler = createModelsTreeVisibilityHandler({ idsProvider, imodelAccess, viewport });
       const defaultProvider = createProvider({ idsProvider, imodelAccess, hierarchyConfig });
       const providerWithSearchPaths = createProvider({ idsProvider, imodelAccess, hierarchyConfig, searchPaths });
       return {
@@ -131,8 +128,8 @@ describe("ModelsTreeVisibilityHandler", () => {
 
     describe("single path to element", () => {
       it("showing category changes visibility for nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.simple;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.simple;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
 
         viewport.setNeverDrawn({ elementIds: new Set([keys.parentElement.id, keys.searchTargetChildElement.id, keys.childElement.id]) });
@@ -172,8 +169,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("showing element changes visibility for nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.simple;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.simple;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
         const node = createElementHierarchyNode({
           elementId: keys.parentElement.id,
@@ -208,8 +205,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("showing class grouping node changes visibility for nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.simple;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.simple;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
         const node = createClassGroupingHierarchyNode({
           elements: [keys.parentElement.id],
@@ -244,8 +241,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("hiding category changes visibility for nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.simple;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.simple;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
         viewport.changeModelDisplay({ modelIds: keys.model.id, display: true });
         viewport.setAlwaysDrawn({ elementIds: new Set([keys.parentElement.id, keys.searchTargetChildElement.id, keys.childElement.id]) });
@@ -285,8 +282,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("hiding element changes visibility for nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.simple;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.simple;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
 
         viewport.changeModelDisplay({ modelIds: keys.model.id, display: true });
@@ -328,8 +325,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("hiding class grouping node changes visibility for nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.simple;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.simple;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
 
         viewport.changeModelDisplay({ modelIds: keys.model.id, display: true });
@@ -431,8 +428,8 @@ describe("ModelsTreeVisibilityHandler", () => {
 
     describe("path to elements in different categories", () => {
       it("showing model node changes visibility for nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.differentCategories;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.differentCategories;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
 
         const node = createModelHierarchyNode({
@@ -477,8 +474,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("showing category node changes visibility for related nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.differentCategories;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.differentCategories;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
 
         const node = createCategoryHierarchyNode({
@@ -536,8 +533,8 @@ describe("ModelsTreeVisibilityHandler", () => {
 
     describe("multiple paths to a category and element under it", () => {
       it("showing model node changes visibility for related nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.multiplePaths;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.multiplePaths;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
 
         const node = createSubjectHierarchyNode({ ids: keys.parentSubject.id });
@@ -559,8 +556,8 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
 
       it("showing category node changes visibility for related nodes in search paths", async () => {
-        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider, sharedIdsProvider } = datasets.multiplePaths;
-        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider, sharedIdsProvider });
+        const { imodelConnection, searchPaths, keys, imodelAccess, idsProvider } = datasets.multiplePaths;
+        using visibilityTestData = createFilteredVisibilityTestData({ imodelConnection, searchPaths, imodelAccess, idsProvider });
         const { defaultVisibilityHandler, visibilityHandlerWithSearchPaths, viewport, defaultProvider, providerWithSearchPaths } = visibilityTestData;
 
         const node = createCategoryHierarchyNode({
@@ -700,12 +697,11 @@ describe("ModelsTreeVisibilityHandler", () => {
     describe("path with intermediate categories", () => {
       let visibilityTestData: ReturnType<typeof createFilteredVisibilityTestData>;
       beforeEach(() => {
-        const { imodelConnection, searchPaths, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.intermediateCategories;
+        const { imodelConnection, searchPaths, idsProvider, imodelAccess, keys } = datasets.intermediateCategories;
         visibilityTestData = createFilteredVisibilityTestData({
           imodelConnection,
           searchPaths,
           idsProvider,
-          sharedIdsProvider,
           imodelAccess,
         });
         visibilityTestData.viewport.setNeverDrawn({
@@ -860,12 +856,11 @@ describe("ModelsTreeVisibilityHandler", () => {
       let visibilityTestData: ReturnType<typeof createFilteredVisibilityTestData>;
 
       beforeEach(() => {
-        const { idsProvider, sharedIdsProvider, imodelAccess, imodelConnection, keys, searchPaths } = datasets.subModelIntermediateCategories;
+        const { idsProvider, imodelAccess, imodelConnection, keys, searchPaths } = datasets.subModelIntermediateCategories;
         visibilityTestData = createFilteredVisibilityTestData({
           imodelConnection,
           searchPaths,
           idsProvider,
-          sharedIdsProvider,
           imodelAccess,
         });
         visibilityTestData.viewport.setNeverDrawn({

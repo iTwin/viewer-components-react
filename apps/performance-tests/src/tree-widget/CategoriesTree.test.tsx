@@ -134,7 +134,6 @@ describe("categories tree", () => {
       const handler = createCategoriesTreeVisibilityHandler({
         imodelAccess,
         idsProvider,
-        sharedIdsProvider,
         viewport,
         hierarchyConfig: defaultCategoriesTreeHierarchyConfiguration,
       });
@@ -250,7 +249,7 @@ describe("categories tree", () => {
           perspective: "3d",
         });
         const idsProvider = createCategoriesTreeIdsProvider({ imodelAccess, perspective: "3d", sharedIdsProvider });
-        const handler = createCategoriesTreeVisibilityHandler({ imodelAccess, idsProvider, sharedIdsProvider, viewport, hierarchyConfig });
+        const handler = createCategoriesTreeVisibilityHandler({ imodelAccess, idsProvider, viewport, hierarchyConfig });
         const provider = createIModelHierarchyProvider({
           hierarchyDefinition: new CategoriesTreeDefinition({
             idsProvider,

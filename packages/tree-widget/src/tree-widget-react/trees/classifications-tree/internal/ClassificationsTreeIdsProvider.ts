@@ -8,6 +8,7 @@ import { Guid, Id64 } from "@itwin/core-bentley";
 import { createClassificationsTreeIdsProvider as createTreeDefinitionsClassificationsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
 import { CLASS_NAMES } from "../../../shared/internal/ClassNameDefinitions.js";
 import { catchBeSQLiteInterrupts } from "../../../shared/internal/hooks/UseErrorState.js";
+import { getSharedIdsLookups } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import { toObservable, toVoidPromise } from "../../../shared/internal/Rxjs.js";
 import { createWhereClause, extendObject, getOrCreate } from "../../../shared/internal/Utils.js";
 
@@ -16,6 +17,7 @@ import type { Id64Arg, Id64Array, Id64String } from "@itwin/core-bentley";
 import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies";
 import type { ECSchemaProvider } from "@itwin/presentation-shared";
 import type { ClassificationsTreeIdsProvider as TreeDefinitionsClassificationsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
+import type { SharedIdsLookups, SharedIdsProvider } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { CategoryId, ClassificationId, ElementId } from "../../../shared/internal/Types.js";
 import type { ClassificationsTreeHierarchyConfiguration } from "../ClassificationsTreeDefinition.js";
 import type { ClassificationsTreeVisibilityHandlerConfiguration } from "../UseClassificationsTree.js";
@@ -40,7 +42,7 @@ export type VisibilityHandlerConfigForClassificationsTreeIdsProvider = Pick<
  * additional data required by tree widget.
  * @internal
  */
-export interface ClassificationsTreeIdsProvider extends TreeDefinitionsClassificationsTreeIdsProvider {
+export interface ClassificationsTreeIdsProvider extends TreeDefinitionsClassificationsTreeIdsProvider, SharedIdsLookups {
   /** Starts loading classifications data, if it's not loaded yet. */
   preloadClassifications(): Promise<void>;
   /** Returns categories related to the given classifications, classification tables and their child classifications. */
@@ -52,15 +54,16 @@ export interface ClassificationsTreeIdsProvider extends TreeDefinitionsClassific
 }
 
 /**
- * Creates classifications tree ids provider.
+ * Creates classifications tree ids provider, which also exposes data of the given `SharedIdsProvider`.
  * @internal
  */
 export function createClassificationsTreeIdsProvider(props: {
   imodelAccess: ECSchemaProvider & LimitingECSqlQueryExecutor;
   hierarchyConfig: HierarchyConfigForClassificationsTreeIdsProvider;
   visibilityHandlerConfig?: VisibilityHandlerConfigForClassificationsTreeIdsProvider;
+  sharedIdsProvider: SharedIdsProvider;
 }): ClassificationsTreeIdsProvider {
-  const { imodelAccess, hierarchyConfig, visibilityHandlerConfig } = props;
+  const { imodelAccess, hierarchyConfig, visibilityHandlerConfig, sharedIdsProvider } = props;
   const treeDefinitionsIdsProvider = createTreeDefinitionsClassificationsTreeIdsProvider({
     imodelAccess,
     hierarchyConfig: { rootClassificationSystemCode: hierarchyConfig.rootClassificationSystemCode },
@@ -162,6 +165,7 @@ export function createClassificationsTreeIdsProvider(props: {
   return extendObject({
     base: treeDefinitionsIdsProvider,
     extension: {
+      ...getSharedIdsLookups({ sharedIdsProvider, treeIdsProvider: treeDefinitionsIdsProvider }),
       preloadClassifications: async () => {
         if (treeDefinitionsIdsProvider.state !== "not-requested") {
           return;

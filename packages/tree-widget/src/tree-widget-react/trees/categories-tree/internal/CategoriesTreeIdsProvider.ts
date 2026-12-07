@@ -7,6 +7,7 @@ import { defer, EMPTY, from, map, merge, mergeMap, of, reduce, shareReplay } fro
 import { Guid, Id64 } from "@itwin/core-bentley";
 import { createCategoriesTreeIdsProvider as createTreeDefinitionsCategoriesTreeIdsProvider } from "@itwin/presentation-tree-definitions";
 import { catchBeSQLiteInterrupts } from "../../../shared/internal/hooks/UseErrorState.js";
+import { getSharedIdsLookups } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import { toObservable, toVoidPromise } from "../../../shared/internal/Rxjs.js";
 import { extendObject, getClassesByPerspective } from "../../../shared/internal/Utils.js";
 
@@ -15,7 +16,7 @@ import type { Id64Arg, Id64Array } from "@itwin/core-bentley";
 import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies";
 import type { ECSchemaProvider, Subscribable } from "@itwin/presentation-shared";
 import type { CategoriesTreeIdsProvider as TreeDefinitionsCategoriesTreeIdsProvider } from "@itwin/presentation-tree-definitions";
-import type { SharedIdsProvider } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
+import type { SharedIdsLookups, SharedIdsProvider } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { CategoryId, ElementId, ModelId } from "../../../shared/internal/Types.js";
 
 type CachedCategoryInfo =
@@ -30,7 +31,7 @@ type CachedCategoryInfo =
  * additional data required by tree widget.
  * @internal
  */
-export interface CategoriesTreeIdsProvider extends TreeDefinitionsCategoriesTreeIdsProvider {
+export interface CategoriesTreeIdsProvider extends Omit<TreeDefinitionsCategoriesTreeIdsProvider, keyof SharedIdsLookups>, SharedIdsLookups {
   /** Starts loading definition containers and categories data, if it's not loaded yet. */
   preloadDefinitionContainers(): Promise<void>;
   /** Returns all categories contained in the given definition containers, including categories of nested definition containers. */
@@ -97,6 +98,7 @@ export function createCategoriesTreeIdsProvider(props: {
   return extendObject({
     base: treeDefinitionsIdsProvider,
     extension: {
+      ...getSharedIdsLookups({ sharedIdsProvider, treeIdsProvider: treeDefinitionsIdsProvider }),
       preloadDefinitionContainers: async () => {
         if (treeDefinitionsIdsProvider.state !== "not-requested") {
           return;

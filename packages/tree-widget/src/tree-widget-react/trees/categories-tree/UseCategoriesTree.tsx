@@ -25,7 +25,6 @@ import type { EC } from "@itwin/presentation-shared";
 import type { VisibilityTreeProps } from "../../shared/components/VisibilityTree.js";
 import type { ExtendedVisibilityTreeRendererProps } from "../../shared/components/VisibilityTreeRenderer.js";
 import type { CreateSearchResultsTreeProps, CreateTreeSpecificVisibilityHandlerProps } from "../../shared/internal/hooks/UseCachedVisibility.js";
-import type { SharedIdsProvider } from "../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { SearchResultsTree } from "../../shared/internal/visibility/BaseSearchResultsTree.js";
 import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
 import type { CategoryInfo } from "./CategoriesTreeButtons.js";
@@ -96,17 +95,16 @@ export function useCategoriesTree({
     });
   }, [activeView]);
 
-  const idsProviders = useCategoriesTreeIdsProviders({
+  const idsProvider = useCategoriesTreeIdsProvider({
     imodel: activeView.iModel,
     perspective,
     excludedElementClassNames: hierarchyConfiguration.elements.nodes === "include" ? hierarchyConfiguration.elements.excludedClasses : undefined,
   });
-  const { idsProvider, sharedIdsProvider } = idsProviders;
 
   const { visibilityHandlerFactory, onSearchPathsChanged } = useCategoriesCachedVisibility({
     activeView,
     perspective,
-    idsProviders,
+    idsProvider,
     componentId,
     hierarchyConfig: hierarchyConfiguration,
   });
@@ -114,9 +112,9 @@ export function useCategoriesTree({
   const onNodeExpanded = useCallback(() => {
     void idsProvider.preloadDefinitionContainers();
     if (hierarchyConfiguration.elements.nodes === "include") {
-      void sharedIdsProvider.models.preloadData();
+      void idsProvider.models.preloadData();
     }
-  }, [idsProvider, sharedIdsProvider, hierarchyConfiguration]);
+  }, [idsProvider, hierarchyConfiguration]);
 
   const getHierarchyDefinition = useCallback<VisibilityTreeProps["getHierarchyDefinition"]>(
     (props) => {
@@ -179,24 +177,19 @@ function getEmptyTreeContentComponent(searchText?: string, error?: CategoriesTre
   return <EmptyTreeContent icon={categorySvg} />;
 }
 
-interface CategoriesTreeIdsProviders {
-  idsProvider: CategoriesTreeIdsProvider;
-  sharedIdsProvider: SharedIdsProvider;
-}
-
 function useCategoriesCachedVisibility(props: {
   activeView: TreeWidgetViewport;
-  idsProviders: CategoriesTreeIdsProviders;
+  idsProvider: CategoriesTreeIdsProvider;
   perspective: "2d" | "3d";
   componentId: GuidString;
   hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
 }) {
-  const { activeView, idsProviders, perspective, componentId, hierarchyConfig } = props;
-  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<CategoriesTreeIdsProviders, CategoriesTreeSearchTargets>({
+  const { activeView, idsProvider, perspective, componentId, hierarchyConfig } = props;
+  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<CategoriesTreeIdsProvider, CategoriesTreeSearchTargets>({
     activeView,
-    idsProvider: idsProviders,
+    idsProvider,
     createSearchResultsTree: useCallback(
-      async (filteredTreeProps: CreateSearchResultsTreeProps<CategoriesTreeIdsProviders>) =>
+      async (filteredTreeProps: CreateSearchResultsTreeProps<CategoriesTreeIdsProvider>) =>
         createSearchResultsTree({ ...filteredTreeProps, viewClasses: getClassesByPerspective(perspective) }),
       [perspective],
     ),
@@ -208,8 +201,8 @@ function useCategoriesCachedVisibility(props: {
   });
 
   useEffect(() => {
-    idsProviders.idsProvider.clearFilteredElementsModels();
-  }, [searchPaths, idsProviders]);
+    idsProvider.clearFilteredElementsModels();
+  }, [searchPaths, idsProvider]);
 
   return {
     visibilityHandlerFactory,
@@ -218,35 +211,34 @@ function useCategoriesCachedVisibility(props: {
 }
 
 function createTreeSpecificVisibilityHandler(
-  props: CreateTreeSpecificVisibilityHandlerProps<CategoriesTreeIdsProviders> & {
+  props: CreateTreeSpecificVisibilityHandlerProps<CategoriesTreeIdsProvider> & {
     hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
   },
 ) {
   const { info, idsProvider, viewport, hierarchyConfig } = props;
   return new CategoriesTreeVisibilityHandler({
     alwaysAndNeverDrawnElementInfo: info,
-    idsProvider: idsProvider.idsProvider,
-    sharedIdsProvider: idsProvider.sharedIdsProvider,
+    idsProvider,
     viewport,
     hierarchyConfig,
   });
 }
 
 async function createSearchResultsTree(
-  props: CreateSearchResultsTreeProps<CategoriesTreeIdsProviders> & { viewClasses: ReturnType<typeof getClassesByPerspective> },
+  props: CreateSearchResultsTreeProps<CategoriesTreeIdsProvider> & { viewClasses: ReturnType<typeof getClassesByPerspective> },
 ): Promise<SearchResultsTree<CategoriesTreeSearchTargets>> {
   const { searchPaths, imodelAccess, idsProvider, viewClasses } = props;
   return createCategoriesSearchResultsTree({
     imodelAccess,
     searchPaths,
-    idsProvider: idsProvider.idsProvider,
+    idsProvider,
     categoryClassName: viewClasses.categoryClass,
     categoryElementClassName: viewClasses.elementClass,
     categoryModelClassName: viewClasses.modelClass,
   });
 }
 
-function useCategoriesTreeIdsProviders({
+function useCategoriesTreeIdsProvider({
   imodel,
   perspective,
   excludedElementClassNames,
@@ -254,7 +246,7 @@ function useCategoriesTreeIdsProviders({
   imodel: IModelConnection;
   perspective: "2d" | "3d";
   excludedElementClassNames?: Array<EC.FullClassNameDotNotation>;
-}): CategoriesTreeIdsProviders {
+}): CategoriesTreeIdsProvider {
   const { getSharedIdsProvider, getIdsProvider } = useSharedTreeContext();
 
   const sharedIdsProvider = getSharedIdsProvider({
@@ -265,14 +257,12 @@ function useCategoriesTreeIdsProviders({
   });
   const categoriesTreeIdsProvider = getIdsProvider({
     imodel,
-    createIdsProvider: (): CategoriesTreeIdsProviders => ({
-      idsProvider: createCategoriesTreeIdsProvider({
+    createIdsProvider: () =>
+      createCategoriesTreeIdsProvider({
         imodelAccess: createIModelAccess({ imodel, hierarchyLevelSizeLimit: "unbounded" }),
         perspective,
         sharedIdsProvider,
       }),
-      sharedIdsProvider,
-    }),
     idsProviderKey: `${perspective}-${[...(excludedElementClassNames ?? [])].sort().join(",")}-CategoriesTreeIdsProvider`,
   });
   return categoriesTreeIdsProvider;

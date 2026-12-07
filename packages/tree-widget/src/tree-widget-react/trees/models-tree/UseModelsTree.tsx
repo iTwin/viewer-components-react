@@ -36,7 +36,6 @@ import type { InstanceKey } from "@itwin/presentation-shared";
 import type { VisibilityTreeProps } from "../../shared/components/VisibilityTree.js";
 import type { ExtendedVisibilityTreeRendererProps } from "../../shared/components/VisibilityTreeRenderer.js";
 import type { CreateSearchResultsTreeProps, CreateTreeSpecificVisibilityHandlerProps } from "../../shared/internal/hooks/UseCachedVisibility.js";
-import type { SharedIdsProvider } from "../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { SearchResultsTree } from "../../shared/internal/visibility/BaseSearchResultsTree.js";
 import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
 import type { ModelsTreeIdsProvider } from "./internal/ModelsTreeIdsProvider.js";
@@ -167,27 +166,26 @@ export function useModelsTree({
     [hierarchyConfigFingerprint],
   );
   const componentId = useGuid();
-  const idsProviders = useModelsTreeIdsProviders({
+  const idsProvider = useModelsTreeIdsProvider({
     imodel: activeView.iModel,
     hierarchyConfig: hierarchyConfiguration,
   });
-  const { idsProvider, sharedIdsProvider } = idsProviders;
 
-  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<ModelsTreeIdsProviders, ModelsTreeSearchTargets>({
+  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<ModelsTreeIdsProvider, ModelsTreeSearchTargets>({
     activeView,
     createSearchResultsTree,
     createTreeSpecificVisibilityHandler: useCallback(
       (treeProps) => createTreeSpecificVisibilityHandler({ ...treeProps, overrides: visibilityHandlerOverrides }),
       [visibilityHandlerOverrides],
     ),
-    idsProvider: idsProviders,
+    idsProvider,
     componentId,
   });
 
   const onNodeExpanded = useCallback(() => {
-    void sharedIdsProvider.models.preloadData();
-    void sharedIdsProvider.subModeledElements.preloadData();
-  }, [sharedIdsProvider]);
+    void idsProvider.models.preloadData();
+    void idsProvider.subModeledElements.preloadData();
+  }, [idsProvider]);
 
   const getHierarchyDefinition = useCallback<VisibilityTreeProps["getHierarchyDefinition"]>(
     ({ imodelAccess }) => new ModelsTreeDefinition({ imodelAccess, idsProvider, hierarchyConfig: hierarchyConfiguration, componentId }),
@@ -243,29 +241,23 @@ export function useModelsTree({
   };
 }
 
-interface ModelsTreeIdsProviders {
-  idsProvider: ModelsTreeIdsProvider;
-  sharedIdsProvider: SharedIdsProvider;
-}
-
-async function createSearchResultsTree(props: CreateSearchResultsTreeProps<ModelsTreeIdsProviders>): Promise<SearchResultsTree<ModelsTreeSearchTargets>> {
+async function createSearchResultsTree(props: CreateSearchResultsTreeProps<ModelsTreeIdsProvider>): Promise<SearchResultsTree<ModelsTreeSearchTargets>> {
   const { searchPaths, imodelAccess, idsProvider } = props;
   return createModelsSearchResultsTree({
     imodelAccess,
     searchPaths,
-    idsProvider: idsProvider.idsProvider,
+    idsProvider,
   });
 }
 
 function createTreeSpecificVisibilityHandler(
-  props: CreateTreeSpecificVisibilityHandlerProps<ModelsTreeIdsProviders> & { overrides?: ModelsTreeVisibilityHandlerOverrides },
+  props: CreateTreeSpecificVisibilityHandlerProps<ModelsTreeIdsProvider> & { overrides?: ModelsTreeVisibilityHandlerOverrides },
 ) {
   const { info, idsProvider, overrideHandler, overrides, viewport } = props;
   return new ModelsTreeVisibilityHandler({
     alwaysAndNeverDrawnElementInfo: info,
     overrideHandler,
-    idsProvider: idsProvider.idsProvider,
-    sharedIdsProvider: idsProvider.sharedIdsProvider,
+    idsProvider,
     viewport,
     overrides,
   });
@@ -317,13 +309,13 @@ function InstanceFocusError({ error }: { error: ModelsTreeSearchError }) {
   return <UnknownInstanceFocusError base={"modelsTree"} />;
 }
 
-function useModelsTreeIdsProviders({
+function useModelsTreeIdsProvider({
   imodel,
   hierarchyConfig,
 }: {
   imodel: IModelConnection;
   hierarchyConfig: RequiredModelsTreeHierarchyConfiguration;
-}): ModelsTreeIdsProviders {
+}): ModelsTreeIdsProvider {
   const { getSharedIdsProvider, getIdsProvider } = useSharedTreeContext();
   const sharedIdsProvider = getSharedIdsProvider({
     elementClassName: hierarchyConfig.elements.baseClass,
@@ -334,14 +326,12 @@ function useModelsTreeIdsProviders({
 
   const modelsTreeIdsProvider = getIdsProvider({
     imodel,
-    createIdsProvider: (): ModelsTreeIdsProviders => ({
-      idsProvider: createModelsTreeIdsProvider({
+    createIdsProvider: () =>
+      createModelsTreeIdsProvider({
         imodelAccess: createIModelAccess({ imodel, hierarchyLevelSizeLimit: "unbounded" }),
         hierarchyConfig,
         sharedIdsProvider,
       }),
-      sharedIdsProvider,
-    }),
     idsProviderKey: `${hierarchyConfig.subjects.root}-${hierarchyConfig.models.withoutElements}-${hierarchyConfig.elements.baseClass}-${[
       ...(hierarchyConfig.elements.excludedClasses ?? []),
     ]

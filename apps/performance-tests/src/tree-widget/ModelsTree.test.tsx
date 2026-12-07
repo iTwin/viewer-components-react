@@ -153,7 +153,7 @@ describe("models tree", () => {
         sharedIdsProvider,
         hierarchyConfig: defaultModelsTreeHierarchyConfiguration,
       });
-      const handler = createModelsTreeVisibilityHandler({ idsProvider, sharedIdsProvider, viewport, imodelAccess });
+      const handler = createModelsTreeVisibilityHandler({ idsProvider, viewport, imodelAccess });
       const provider = createIModelHierarchyProvider({
         hierarchyDefinition: new ModelsTreeDefinition({ idsProvider, imodelAccess, hierarchyConfig: defaultModelsTreeHierarchyConfiguration }),
         imodelAccess,
@@ -251,7 +251,7 @@ describe("models tree", () => {
         sharedIdsProvider,
         hierarchyConfig: defaultModelsTreeHierarchyConfiguration,
       });
-      const handler = createModelsTreeVisibilityHandler({ idsProvider, sharedIdsProvider, viewport, imodelAccess });
+      const handler = createModelsTreeVisibilityHandler({ idsProvider, viewport, imodelAccess });
       const provider = createIModelHierarchyProvider({
         hierarchyDefinition: new ModelsTreeDefinition({ idsProvider, imodelAccess, hierarchyConfig: defaultModelsTreeHierarchyConfiguration }),
         imodelAccess,
@@ -454,7 +454,7 @@ describe("models tree", () => {
           sharedIdsProvider,
           hierarchyConfig,
         });
-        const handler = createModelsTreeVisibilityHandler({ idsProvider, sharedIdsProvider, viewport, imodelAccess });
+        const handler = createModelsTreeVisibilityHandler({ idsProvider, viewport, imodelAccess });
         const provider = createIModelHierarchyProvider({
           hierarchyDefinition: new ModelsTreeDefinition({ idsProvider, imodelAccess, hierarchyConfig }),
           imodelAccess,

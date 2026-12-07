@@ -110,6 +110,51 @@ export interface SharedIdsProvider extends TreeDefinitionsSharedIdsProviderBase 
 }
 
 /**
+ * Model, category, sub-category and element lookups of `SharedIdsProvider`, exposed by tree specific ids providers.
+ * @internal
+ */
+export type SharedIdsLookups = Pick<SharedIdsProvider, "models" | "subModeledElements" | "categories" | "subCategories" | "elements">;
+
+type PartialSharedIdsLookups = { readonly [TKey in keyof SharedIdsLookups]?: Partial<SharedIdsLookups[TKey]> };
+
+/**
+ * Returns lookups of the given `SharedIdsProvider`, to be exposed by tree specific ids providers.
+ *
+ * `@itwin/presentation-tree-definitions` tree ids providers expose narrowed versions of some of these lookups. They're
+ * layered on top of the shared ones, so that any tree specific behavior they add is kept.
+ * @internal
+ */
+export function getSharedIdsLookups({
+  sharedIdsProvider,
+  treeIdsProvider,
+}: {
+  sharedIdsProvider: SharedIdsProvider;
+  /** A tree specific ids provider, which may expose some or none of the lookups (`object &` allows the latter). */
+  treeIdsProvider: object & PartialSharedIdsLookups;
+}): SharedIdsLookups {
+  const { models, subModeledElements, categories, subCategories, elements } = sharedIdsProvider;
+  const sharedLookups: SharedIdsLookups = { models, subModeledElements, categories, subCategories, elements };
+  const treeLookups: PartialSharedIdsLookups = treeIdsProvider;
+  const getLookup = <TKey extends keyof SharedIdsLookups>(key: TKey) => overrideObject<SharedIdsLookups[TKey]>(sharedLookups[key], treeLookups[key]);
+  return {
+    models: getLookup("models"),
+    subModeledElements: getLookup("subModeledElements"),
+    categories: getLookup("categories"),
+    subCategories: getLookup("subCategories"),
+    elements: getLookup("elements"),
+  };
+}
+
+/** Returns `base` with properties of `overrides` taking precedence, keeping getters (e.g. `state`) of both live. */
+function overrideObject<T extends object>(base: T, overrides: Partial<T> | undefined): T {
+  if (overrides === undefined || overrides === base) {
+    return base;
+  }
+  // the spread only provides the type - all its properties are replaced by the descriptors
+  return Object.defineProperties({ ...base }, { ...Object.getOwnPropertyDescriptors(base), ...Object.getOwnPropertyDescriptors(overrides) });
+}
+
+/**
  * Creates `SharedIdsProvider`. Data is loaded, cached and tracked by `@itwin/presentation-tree-definitions` shared ids provider.
  * @internal
  */

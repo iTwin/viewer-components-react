@@ -120,7 +120,6 @@ describe("ModelsTreeVisibilityHandler", () => {
         viewport: props?.viewport ?? createFakeViewport(),
         overrides,
         idsProvider,
-        sharedIdsProvider: idsProvider,
         imodelAccess: createFakeIModelAccess(),
       });
       return {

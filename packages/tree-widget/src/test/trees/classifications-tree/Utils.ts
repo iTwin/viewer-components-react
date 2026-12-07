@@ -191,6 +191,7 @@ export function createAccessAndIdsProvider({
     imodelAccess,
     hierarchyConfig,
     visibilityHandlerConfig,
+    sharedIdsProvider,
   });
   return { imodelAccess, idsProvider, sharedIdsProvider };
 }

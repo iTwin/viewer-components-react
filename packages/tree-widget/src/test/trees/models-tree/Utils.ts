@@ -26,7 +26,6 @@ import type {
   NonGroupingHierarchyNode,
 } from "@itwin/presentation-hierarchies";
 import type { EC, InstanceKey } from "@itwin/presentation-shared";
-import type { SharedIdsProvider } from "../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import type { ParentElementsPath } from "../../../tree-widget-react/shared/internal/Utils.js";
 import type { ModelsTreeIdsProvider } from "../../../tree-widget-react/trees/models-tree/internal/ModelsTreeIdsProvider.js";
 import type {
@@ -103,7 +102,7 @@ interface IdsProviderMockProps {
 }
 
 /** Creates a fake that can be used both as models tree ids provider and as shared ids provider. */
-export function createFakeIdsProvider(props?: IdsProviderMockProps): ModelsTreeIdsProvider & SharedIdsProvider {
+export function createFakeIdsProvider(props?: IdsProviderMockProps): ModelsTreeIdsProvider {
   return {
     getChildSubjectIds: vi.fn((parentSubjectIds: Id64Arg) => {
       return from(Id64.iterable(parentSubjectIds)).pipe(
@@ -169,7 +168,7 @@ export function createFakeIdsProvider(props?: IdsProviderMockProps): ModelsTreeI
       }),
     },
     [Symbol.dispose]: vi.fn(),
-  } as unknown as ModelsTreeIdsProvider & SharedIdsProvider;
+  } as unknown as ModelsTreeIdsProvider;
 }
 
 export function createSubjectHierarchyNode(props?: { ids?: Id64Arg; parentKeys?: InstanceKey[] }): NonGroupingHierarchyNode {
@@ -345,12 +344,11 @@ export function createVisibilityTestData(props: {
   visibleByDefault?: boolean;
   imodelAccess: IModelAccess;
   idsProvider: ModelsTreeIdsProvider;
-  sharedIdsProvider: SharedIdsProvider;
 }) {
-  const { idsProvider, sharedIdsProvider, imodelAccess, imodelConnection, hierarchyConfig, visibleByDefault } = props;
+  const { idsProvider, imodelAccess, imodelConnection, hierarchyConfig, visibleByDefault } = props;
   const hierarchyConfigWithDefaults = mergeWithDefaults({ defaults: defaultHierarchyConfiguration, overrides: hierarchyConfig });
   const viewport = createTreeWidgetTestingViewport({ iModel: imodelConnection, viewType: "3d", visibleByDefault });
-  const handler = createModelsTreeVisibilityHandler({ viewport, imodelAccess, idsProvider, sharedIdsProvider });
+  const handler = createModelsTreeVisibilityHandler({ viewport, imodelAccess, idsProvider });
   const provider = createProvider({ hierarchyConfig: hierarchyConfigWithDefaults, idsProvider, imodelAccess });
   return {
     handler,

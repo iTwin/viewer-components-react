@@ -5,6 +5,7 @@
 
 import { forkJoin, map, mergeMap, of } from "rxjs";
 import { createModelsTreeIdsProvider as createTreeDefinitionsModelsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
+import { getSharedIdsLookups } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import { toObservable } from "../../../shared/internal/Rxjs.js";
 import { extendObject } from "../../../shared/internal/Utils.js";
 
@@ -12,7 +13,7 @@ import type { Observable } from "rxjs";
 import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies";
 import type { ECSchemaProvider } from "@itwin/presentation-shared";
 import type { ModelsTreeIdsProvider as TreeDefinitionsModelsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
-import type { SharedIdsProvider } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
+import type { SharedIdsLookups, SharedIdsProvider } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { ModelId, ReadonlyId64Arg } from "../../../shared/internal/Types.js";
 import type { RequiredModelsTreeHierarchyConfiguration } from "../ModelsTreeDefinition.js";
 
@@ -20,7 +21,7 @@ import type { RequiredModelsTreeHierarchyConfiguration } from "../ModelsTreeDefi
  * Provides subject and model IDs and search paths for models tree hierarchy, as well as additional data required by tree widget.
  * @internal
  */
-export interface ModelsTreeIdsProvider extends TreeDefinitionsModelsTreeIdsProvider {
+export interface ModelsTreeIdsProvider extends Omit<TreeDefinitionsModelsTreeIdsProvider, keyof SharedIdsLookups>, SharedIdsLookups {
   /** Returns IDs of all models under the given subjects, including models of their child subjects. */
   getSubjectModelIds(subjectIds: ReadonlyId64Arg): Observable<ModelId[]>;
 }
@@ -34,11 +35,8 @@ export function createModelsTreeIdsProvider(props: {
   hierarchyConfig: Pick<RequiredModelsTreeHierarchyConfiguration, "elements" | "subjects" | "models">;
   sharedIdsProvider: SharedIdsProvider;
 }): ModelsTreeIdsProvider {
-  const treeDefinitionsIdsProvider = createTreeDefinitionsModelsTreeIdsProvider({
-    imodelAccess: props.imodelAccess,
-    hierarchyConfig: props.hierarchyConfig,
-    sharedIdsProvider: props.sharedIdsProvider,
-  });
+  const { imodelAccess, hierarchyConfig, sharedIdsProvider } = props;
+  const treeDefinitionsIdsProvider = createTreeDefinitionsModelsTreeIdsProvider({ imodelAccess, hierarchyConfig, sharedIdsProvider });
 
   function getSubjectModelIds(subjectIds: ReadonlyId64Arg): Observable<ModelId[]> {
     return forkJoin({
@@ -56,5 +54,11 @@ export function createModelsTreeIdsProvider(props: {
     );
   }
 
-  return extendObject({ base: treeDefinitionsIdsProvider, extension: { getSubjectModelIds } });
+  return extendObject({
+    base: treeDefinitionsIdsProvider,
+    extension: {
+      ...getSharedIdsLookups({ sharedIdsProvider, treeIdsProvider: treeDefinitionsIdsProvider }),
+      getSubjectModelIds,
+    },
+  });
 }

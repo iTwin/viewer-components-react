@@ -35,7 +35,6 @@ import type { Id64Arg, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { GroupingHierarchyNode, HierarchySearchTree, NonGroupingHierarchyNode } from "@itwin/presentation-hierarchies";
 import type { InstanceKey } from "@itwin/presentation-shared";
-import type { SharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import type {
   CategoriesTreeHierarchyConfiguration,
   RequiredCategoriesTreeHierarchyConfiguration,
@@ -87,7 +86,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
       subCategoriesOfCategories,
       visibleByDefault,
       idsProvider,
-      sharedIdsProvider,
       imodelAccess,
       ...restProps
     }: {
@@ -96,7 +94,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
       subCategoriesOfCategories?: Array<{ categoryId: Id64String; subCategories: Id64Arg }>;
       visibleByDefault?: boolean;
       idsProvider: CategoriesTreeIdsProvider;
-      sharedIdsProvider: SharedIdsProvider;
       imodelAccess: IModelAccess;
     }) {
       const hierarchyConfig = mergeWithDefaults({
@@ -107,7 +104,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
       const handler = createCategoriesTreeVisibilityHandler({
         viewport,
         idsProvider,
-        sharedIdsProvider,
         imodelAccess,
         searchPaths: undefined,
         hierarchyConfig,
@@ -137,13 +133,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
       describe("enabling visibility", () => {
         it("by default everything is hidden", async () => {
-          const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+          const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
           using visibilityTestData = await createVisibilityTestData({
             imodelConnection,
             subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
             idsProvider,
-            sharedIdsProvider,
             imodelAccess,
           });
           const { handler, provider, viewport } = visibilityTestData;
@@ -157,12 +152,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
         });
 
         it("category is partial when multiple models contain category and override for one model is set to 'Show'", async () => {
-          const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.elementsModels;
+          const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.elementsModels;
 
           using visibilityTestData = await createVisibilityTestData({
             imodelConnection,
             idsProvider,
-            sharedIdsProvider,
             imodelAccess,
           });
           const { handler, provider, viewport } = visibilityTestData;
@@ -193,13 +187,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
         describe("definitionContainers", () => {
           it("showing definition container turns on children", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -214,7 +207,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing definition container doesn't affect non contained definition containers", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
@@ -223,7 +216,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: keys.category2.id, subCategories: keys.subCategory2.id },
               ],
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -249,12 +241,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing definition container affects parent", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -279,11 +270,10 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
         describe("categories", () => {
           it("showing category of hidden model does not enable other categories", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.elementsModels;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.elementsModels;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
               hierarchyConfig: { elements: { nodes: "include" } },
             });
@@ -328,13 +318,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing category turns on parents and children", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -349,7 +338,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing category doesn't affect unrelated nodes", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
@@ -358,7 +347,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: keys.category2.id, subCategories: keys.subCategory2.id },
               ],
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -384,12 +372,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing category makes parent container partially visible if it has more direct child categories", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -412,12 +399,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing category makes parent container partially visible if it has more definition containers", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -442,7 +428,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
         describe("subCategories", () => {
           it("showing subCategory of hidden model does not affect other categories", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [
@@ -450,7 +436,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: keys.category2.id, subCategories: keys.subCategory2.id },
               ],
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -479,13 +464,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing subCategory doesn't affect sibling subCategories", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
 
@@ -508,7 +492,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("showing subCategory doesn't affect non related nodes", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
@@ -517,7 +501,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: keys.category2.id, subCategories: keys.subCategory2.id },
               ],
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -546,14 +529,13 @@ describe("CategoriesTreeVisibilityHandler", () => {
         describe("elements set to 'include'", () => {
           describe("definitionContainers", () => {
             it("showing definition container turns on children", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -568,7 +550,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing definition container doesn't affect non contained definition containers", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
@@ -577,7 +559,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                   { categoryId: keys.category2.id, subCategories: keys.subCategory2.id },
                 ],
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
                 hierarchyConfig: { elements: { nodes: "include" } },
               });
@@ -606,13 +587,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing child definition container affects parent", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -641,14 +621,13 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           describe("categories", () => {
             it("showing category turns on children", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -663,7 +642,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing category doesn't affect other categories", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
@@ -673,7 +652,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 ],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -701,7 +679,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing category doesn't affect non related definition container", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
@@ -711,7 +689,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 ],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -739,13 +716,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing category makes parent container partially visible if it has more direct child categories", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -772,13 +748,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing category makes parent container partially visible if it has more definition containers", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -807,14 +782,13 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           describe("subCategories", () => {
             it("showing subCategory doesn't affect category elements", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -837,7 +811,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing subCategory doesn't affect non related elements", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
@@ -847,7 +821,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 ],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -937,7 +910,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing element doesn't affect not related categories or subCategories", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
@@ -947,7 +920,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 ],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -978,14 +950,13 @@ describe("CategoriesTreeVisibilityHandler", () => {
             });
 
             it("showing element turns on category and its parents", async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+              const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
               using visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
               const { handler, provider, viewport } = visibilityTestData;
@@ -1014,12 +985,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
             let visibilityTestData: Awaited<ReturnType<typeof createVisibilityTestData>>;
 
             beforeEach(async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess } = datasets.intermediateCategories;
+              const { imodelConnection, idsProvider, imodelAccess } = datasets.intermediateCategories;
               visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
             });
@@ -1124,12 +1094,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
             let visibilityTestData: Awaited<ReturnType<typeof createVisibilityTestData>>;
 
             beforeEach(async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess } = datasets.subModelIntermediateCategories;
+              const { imodelConnection, idsProvider, imodelAccess } = datasets.subModelIntermediateCategories;
               visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 hierarchyConfig: { elements: { nodes: "include" } },
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
             });
@@ -1557,9 +1526,9 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
         describe("enabling category visibility through model selector", () => {
           it("category is visible when only one model contains category and model is enabled through model selector", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
 
-            using visibilityTestData = await createVisibilityTestData({ imodelConnection, idsProvider, sharedIdsProvider, imodelAccess });
+            using visibilityTestData = await createVisibilityTestData({ imodelConnection, idsProvider, imodelAccess });
             const { handler, provider, viewport } = visibilityTestData;
             setupInitialDisplayState({ viewport, categories: [{ id: keys.category.id, visible: true }] });
 
@@ -1574,8 +1543,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("category is partial when multiple models contain category and one model is enabled through model selector", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.elementsModels;
-            using visibilityTestData = await createVisibilityTestData({ imodelConnection, idsProvider, sharedIdsProvider, imodelAccess });
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.elementsModels;
+            using visibilityTestData = await createVisibilityTestData({ imodelConnection, idsProvider, imodelAccess });
             const { handler, provider, viewport } = visibilityTestData;
             setupInitialDisplayState({ viewport, categories: [{ id: keys.categoryA.id, visible: true }] });
 
@@ -1596,13 +1565,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
       describe("disabling visibility", () => {
         it("by default everything is visible", async () => {
-          const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+          const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
           using visibilityTestData = await createVisibilityTestData({
             imodelConnection,
             subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
             visibleByDefault: true,
             idsProvider,
-            sharedIdsProvider,
             imodelAccess,
           });
           const { handler, provider, viewport } = visibilityTestData;
@@ -1616,8 +1584,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
         });
 
         it("category is partial when multiple models contain category and override for one model is set to 'Hide'", async () => {
-          const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.elementsModels;
-          using visibilityTestData = await createVisibilityTestData({ imodelConnection, visibleByDefault: true, idsProvider, sharedIdsProvider, imodelAccess });
+          const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.elementsModels;
+          using visibilityTestData = await createVisibilityTestData({ imodelConnection, visibleByDefault: true, idsProvider, imodelAccess });
           const { handler, provider, viewport } = visibilityTestData;
 
           viewport.setPerModelCategoryOverride({
@@ -1638,8 +1606,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
         });
 
         it("category is partial when multiple models contain category and one model is disabled through model selector", async () => {
-          const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.elementsModels;
-          using visibilityTestData = await createVisibilityTestData({ imodelConnection, visibleByDefault: true, idsProvider, sharedIdsProvider, imodelAccess });
+          const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.elementsModels;
+          using visibilityTestData = await createVisibilityTestData({ imodelConnection, visibleByDefault: true, idsProvider, imodelAccess });
           const { handler, provider, viewport } = visibilityTestData;
 
           viewport.changeModelDisplay({ modelIds: keys.elementsModel1.id, display: false });
@@ -1657,13 +1625,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
         describe("definitionContainers", () => {
           it("hiding definition container hides children", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1678,7 +1645,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("hiding definition container doesn't affect non contained definition containers", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [
@@ -1687,7 +1654,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               ],
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1713,12 +1679,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("hiding definition affects parent", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1744,13 +1709,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
         describe("categories", () => {
           it("hiding category hides children", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1765,7 +1729,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("hiding category doesn't affect non related nodes", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [
@@ -1774,7 +1738,6 @@ describe("CategoriesTreeVisibilityHandler", () => {
               ],
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1800,12 +1763,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("hiding category makes parent container partially visible if it has more direct child categories", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1828,12 +1790,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("hiding category makes parent container partially visible if it has more definition containers", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.siblingCategories;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.siblingCategories;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1859,13 +1820,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
         describe("subCategories", () => {
           it("hiding subCategory affects parents and doesn't affect other subCategories", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.simple;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1886,13 +1846,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
 
           it("hiding subCategory doesn't affect not related nodes", async () => {
-            const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
+            const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.unrelatedDefContainers;
             using visibilityTestData = await createVisibilityTestData({
               imodelConnection,
               subCategoriesOfCategories: [{ categoryId: keys.category.id, subCategories: keys.subCategory.id }],
               visibleByDefault: true,
               idsProvider,
-              sharedIdsProvider,
               imodelAccess,
             });
             const { handler, provider, viewport } = visibilityTestData;
@@ -1923,13 +1882,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
             let visibilityTestData: Awaited<ReturnType<typeof createVisibilityTestData>>;
 
             beforeEach(async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess } = datasets.intermediateCategories;
+              const { imodelConnection, idsProvider, imodelAccess } = datasets.intermediateCategories;
               visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 hierarchyConfig: { elements: { nodes: "include" } },
                 visibleByDefault: true,
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
             });
@@ -2034,13 +1992,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
             let visibilityTestData: Awaited<ReturnType<typeof createVisibilityTestData>>;
 
             beforeEach(async () => {
-              const { imodelConnection, idsProvider, sharedIdsProvider, imodelAccess } = datasets.subModelIntermediateCategories;
+              const { imodelConnection, idsProvider, imodelAccess } = datasets.subModelIntermediateCategories;
               visibilityTestData = await createVisibilityTestData({
                 imodelConnection,
                 hierarchyConfig: { elements: { nodes: "include" } },
                 visibleByDefault: true,
                 idsProvider,
-                sharedIdsProvider,
                 imodelAccess,
               });
             });
