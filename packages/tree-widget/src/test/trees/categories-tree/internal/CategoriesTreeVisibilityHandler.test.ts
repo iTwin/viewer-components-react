@@ -193,6 +193,77 @@ describe("CategoriesTreeVisibilityHandler", () => {
         });
       });
 
+      it.each([
+        { action: "showing", on: true, changed: "visible", unchanged: "hidden" },
+        { action: "hiding", on: false, changed: "hidden", unchanged: "visible" },
+      ] as const)("$action nested category does not change descendants of a sibling category under the same parent", async ({ on, changed, unchanged }) => {
+        await using buildIModelResult = await buildIModel(async (imodel) =>
+          withEditTxn(imodel, (txn) => {
+            const model = insertElementsModel({ txn, codeValue: "model" });
+            const category = insertCategory({ txn, codeValue: "category" });
+            const childCategory = insertCategory({ txn, codeValue: "childCategory" });
+            const siblingCategory = insertCategory({ txn, codeValue: "siblingCategory" });
+            const grandChildCategory = insertCategory({ txn, codeValue: "grandChildCategory" });
+            const parent = insertElement({ txn, modelId: model.id, categoryId: category.id });
+            const childElement = insertElement({ txn, modelId: model.id, categoryId: childCategory.id, parentId: parent.id });
+            const grandChild = insertElement({ txn, modelId: model.id, categoryId: grandChildCategory.id, parentId: childElement.id });
+            const siblingElement = insertElement({ txn, modelId: model.id, categoryId: siblingCategory.id, parentId: parent.id });
+            const siblingGrandChild = insertElement({ txn, modelId: model.id, categoryId: grandChildCategory.id, parentId: siblingElement.id });
+            return { model, category, childCategory, siblingCategory, grandChildCategory, parent, childElement, grandChild, siblingElement, siblingGrandChild };
+          }),
+        );
+        const { imodelConnection, ...keys } = buildIModelResult;
+        using visibilityTestData = await createVisibilityTestData({
+          imodelConnection,
+          hierarchyConfig: { elements: { nodes: "include" } },
+          visibleByDefault: !on,
+          subCategoriesOfCategories: [{ categoryId: keys.grandChildCategory.id, subCategories: getDefaultSubCategoryId(keys.grandChildCategory.id) }],
+          ...createAccessAndIdsProvider({ imodelConnection, perspective }),
+        });
+        const { handler, provider, viewport } = visibilityTestData;
+        viewport.changeModelDisplay({ modelIds: keys.model.id, display: true });
+        viewport.changeCategoryDisplay({ categoryIds: keys.grandChildCategory.id, display: on, enableAllSubCategories: true });
+        if (on) {
+          viewport.setNeverDrawn({ elementIds: new Set([keys.grandChild.id, keys.siblingGrandChild.id]) });
+        } else {
+          viewport.setAlwaysDrawn({ elementIds: new Set([keys.grandChild.id, keys.siblingGrandChild.id]) });
+        }
+        viewport.renderFrame();
+
+        await handler.changeVisibility(
+          createCategoryHierarchyNode({
+            id: keys.childCategory.id,
+            modelIds: [keys.model.id],
+            perspective,
+            hasChildren: true,
+            parentElementsPath: [{ elementIds: [keys.parent.id], categoryIds: keys.category.id }],
+          }),
+          on,
+        );
+
+        await validateCategoriesTreeHierarchyVisibility({
+          provider,
+          handler,
+          viewport,
+          // oxfmt-ignore
+          expectations: {
+            [keys.category.id]: "partial",
+              [keys.parent.id]: "partial",
+                [`${keys.parent.id}-${keys.childCategory.id}`]: changed,
+                  [keys.childElement.id]: changed,
+                    [`${keys.childElement.id}-${keys.grandChildCategory.id}`]: changed,
+                      [keys.grandChild.id]: changed,
+                [`${keys.parent.id}-${keys.siblingCategory.id}`]: unchanged,
+                  [keys.siblingElement.id]: unchanged,
+                    [`${keys.siblingElement.id}-${keys.grandChildCategory.id}`]: unchanged,
+                      [keys.siblingGrandChild.id]: unchanged,
+            [keys.childCategory.id]: unchanged,
+            [keys.siblingCategory.id]: unchanged,
+            [keys.grandChildCategory.id]: changed,
+          },
+        });
+      });
+
       describe("enabling visibility", () => {
         it("by default everything is hidden", async () => {
           const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
