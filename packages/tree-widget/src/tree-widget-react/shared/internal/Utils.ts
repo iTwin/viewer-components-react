@@ -204,21 +204,13 @@ export function getOrCreate<TKey, TValue>({ map, key, createFunc }: { map: Map<T
  * Creates an object with all own properties of `base` and `extension`, with `extension` taking precedence.
  *
  * Unlike object spread, property descriptors are copied, so getters (e.g. `state` of ids providers) stay live
- * instead of being evaluated once.
+ * instead of being evaluated once. Properties of `extension` that are also in `base` should be compatible with them
+ * (e.g. same or narrower type), as the result is typed as `TBase & TExtension`.
  * @internal
  */
-export function extendObject<TBase extends object, TExtension extends object>({
-  base,
-  extension,
-}: {
-  base: TBase;
-  extension: TExtension;
-}): Omit<TBase, keyof TExtension> & TExtension {
-  return Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(base), ...Object.getOwnPropertyDescriptors(extension) }) as Omit<
-    TBase,
-    keyof TExtension
-  > &
-    TExtension;
+export function extendObject<TBase extends object, TExtension extends object>({ base, extension }: { base: TBase; extension: TExtension }): TBase & TExtension {
+  // the spread only provides the type - all its properties are replaced by the descriptors
+  return Object.defineProperties({ ...base, ...extension }, { ...Object.getOwnPropertyDescriptors(base), ...Object.getOwnPropertyDescriptors(extension) });
 }
 
 /**
