@@ -7,7 +7,7 @@ import { insertPhysicalElement, insertPhysicalModelWithPartition, insertSpatialC
 import { afterAll, beforeAll, describe, it } from "vitest";
 import { withEditTxn } from "@itwin/core-backend";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
-import { CLASS_NAME_GeometricElement3d } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
 import { ClassificationsTreeDefinition } from "../../../tree-widget-react/trees/classifications-tree/ClassificationsTreeDefinition.js";
 import { createClassificationsTreeVisibilityHandler } from "../../../tree-widget-react/trees/classifications-tree/internal/visibility/ClassificationsTreeVisibilityHandler.js";
 import { buildIModel } from "../../IModelUtils.js";
@@ -62,7 +62,7 @@ describe("ClassificationsTreeVisibilityHandler", () => {
     return createIModelHierarchyProvider({
       hierarchyDefinition: new ClassificationsTreeDefinition({
         ...props,
-        getIdsProvider: () => idsProvider,
+        idsProvider,
         hierarchyConfig: { rootClassificationSystemCode, ...props.hierarchyConfig },
       }),
       imodelAccess: props.imodelAccess,
@@ -104,7 +104,10 @@ describe("ClassificationsTreeVisibilityHandler", () => {
   describe("custom classification -> category relationship", () => {
     it("does not turn on categories from custom classification -> category relationship when `visibilityHandlerConfig` is not provided", async () => {
       const { imodelConnection, keys } = datasets.customRelationship;
-      const { idsProvider, imodelAccess } = createAccessAndIdsProvider({ imodelConnection, hierarchyConfig: { rootClassificationSystemCode } });
+      const { idsProvider, imodelAccess } = createAccessAndIdsProvider({
+        imodelConnection,
+        hierarchyConfig: { rootClassificationSystemCode },
+      });
       using visibilityTestData = await createVisibilityTestData({
         imodelConnection,
         imodelAccess,
@@ -686,7 +689,12 @@ describe("ClassificationsTreeVisibilityHandler", () => {
         viewType: "3d",
         visibleByDefault,
       });
-      const visibilityHandlerWithSearchPaths = createClassificationsTreeVisibilityHandler({ idsProvider, searchPaths, imodelAccess, viewport });
+      const visibilityHandlerWithSearchPaths = createClassificationsTreeVisibilityHandler({
+        idsProvider,
+        searchPaths,
+        imodelAccess,
+        viewport,
+      });
       const defaultVisibilityHandler = createClassificationsTreeVisibilityHandler({ idsProvider, imodelAccess, viewport });
       const defaultProvider = createProvider({ idsProvider, imodelAccess });
       const providerWithSearchPaths = createProvider({ idsProvider, imodelAccess, searchPaths });
@@ -905,7 +913,7 @@ describe("ClassificationsTreeVisibilityHandler", () => {
     using visibilityTestData = await createVisibilityTestData({
       imodelConnection,
       hierarchyConfig: {
-        elements: { excludedClasses: [CLASS_NAME_GeometricElement3d] },
+        elements: { excludedClasses: [CLASS_NAMES.GeometricElement3d] },
       },
       idsProvider,
       imodelAccess,
@@ -948,7 +956,7 @@ describe("ClassificationsTreeVisibilityHandler", () => {
     using visibilityTestData = await createVisibilityTestData({
       imodelConnection,
       hierarchyConfig: {
-        elements: { excludedClasses: [CLASS_NAME_GeometricElement3d] },
+        elements: { excludedClasses: [CLASS_NAMES.GeometricElement3d] },
       },
       idsProvider,
       imodelAccess,

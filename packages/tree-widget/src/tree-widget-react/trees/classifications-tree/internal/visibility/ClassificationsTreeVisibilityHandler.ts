@@ -47,7 +47,6 @@ export class ClassificationsTreeVisibilityHandler implements Disposable, TreeSpe
       viewport: this.#props.viewport,
       idsProvider: this.#props.idsProvider,
       alwaysAndNeverDrawnElementInfo: this.#props.alwaysAndNeverDrawnElementInfo,
-      sharedIdsProvider: this.#props.idsProvider,
     });
   }
 
@@ -133,7 +132,7 @@ export class ClassificationsTreeVisibilityHandler implements Disposable, TreeSpe
       modelId: node.extendedData.modelId,
       categoryId: node.extendedData.categoryId,
       parentElementsPath: node.extendedData.parentElementsPath,
-      computeOnlyOwnStatus: this.#props.idsProvider.canHaveHiddenChildren() || node.children ? undefined : true,
+      computeOnlyOwnStatus: this.#props.idsProvider.elements.canHaveHiddenChildren() || node.children ? undefined : true,
     });
   }
 

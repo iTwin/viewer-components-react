@@ -49,7 +49,6 @@ export class CategoriesTreeVisibilityHandler implements Disposable, TreeSpecific
       viewport: this.#props.viewport,
       idsProvider: this.#props.idsProvider,
       alwaysAndNeverDrawnElementInfo: this.#props.alwaysAndNeverDrawnElementInfo,
-      sharedIdsProvider: constructorProps.idsProvider,
       hierarchyConfig: constructorProps.hierarchyConfig,
     });
   }
@@ -174,7 +173,7 @@ export class CategoriesTreeVisibilityHandler implements Disposable, TreeSpecific
       modelId: node.extendedData.modelId,
       categoryId: node.extendedData.categoryId,
       parentElementsPath: node.extendedData.parentElementsPath,
-      computeOnlyOwnStatus: this.#props.idsProvider.canHaveHiddenChildren() || node.children ? undefined : true,
+      computeOnlyOwnStatus: this.#props.idsProvider.elements.canHaveHiddenChildren() || node.children ? undefined : true,
     });
   }
 

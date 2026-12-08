@@ -3,19 +3,19 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
+import { useCallback, useMemo, useState } from "react";
 import iconBisCategory3d from "@stratakit/icons/bis-category-3d.svg";
 import { EmptyTreeContent, NoSearchMatches, SearchUnknownError, TooManySearchMatches } from "../../shared/components/EmptyTree.js";
 import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js";
 import { useTelemetryContext } from "../../shared/contexts/TelemetryContext.js";
 import { useCachedVisibility } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import { useGuid } from "../../shared/internal/hooks/UseGuid.js";
+import { createIModelAccess } from "../../shared/internal/hooks/UseIModelAccess.js";
 import { getClassesByPerspective, stableStringify } from "../../shared/internal/Utils.js";
 import { SearchLimitExceededError } from "../../shared/TreeErrors.js";
 import { ClassificationsTreeComponent } from "./ClassificationsTreeComponent.js";
 import { ClassificationsTreeIcon } from "./ClassificationsTreeIcon.js";
-import { ClassificationsTreeIdsProvider } from "./internal/ClassificationsTreeIdsProvider.js";
+import { createClassificationsTreeIdsProvider } from "./internal/ClassificationsTreeIdsProvider.js";
 import { ClassificationsTreeVisibilityHandler } from "./internal/visibility/ClassificationsTreeVisibilityHandler.js";
 import { createClassificationsSearchResultsTree } from "./internal/visibility/SearchResultsTree.js";
 import { useClassificationsTreeDefinitionInternal } from "./UseClassificationsTreeDefinition.js";
@@ -33,6 +33,7 @@ import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
 import type { FunctionProps } from "../../shared/Utils.js";
 import type { ClassificationsTreeHierarchyConfiguration } from "./ClassificationsTreeDefinition.js";
 import type {
+  ClassificationsTreeIdsProvider,
   HierarchyConfigForClassificationsTreeIdsProvider,
   VisibilityHandlerConfigForClassificationsTreeIdsProvider,
 } from "./internal/ClassificationsTreeIdsProvider.js";
@@ -219,19 +220,13 @@ function getEmptyTreeContentComponent(searchText?: string, error?: Classificatio
 
 function useClassificationsCachedVisibility(props: { activeView: TreeWidgetViewport; idsProvider: ClassificationsTreeIdsProvider; componentId: GuidString }) {
   const { activeView, idsProvider, componentId } = props;
-  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<ClassificationsTreeIdsProvider, ClassificationsTreeSearchTargets>(
-    {
-      activeView,
-      idsProvider,
-      createSearchResultsTree,
-      createTreeSpecificVisibilityHandler,
-      componentId,
-    },
-  );
-
-  useEffect(() => {
-    idsProvider.clearFilteredElementsData();
-  }, [searchPaths, idsProvider]);
+  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<ClassificationsTreeIdsProvider, ClassificationsTreeSearchTargets>({
+    activeView,
+    idsProvider,
+    createSearchResultsTree,
+    createTreeSpecificVisibilityHandler,
+    componentId,
+  });
 
   return {
     visibilityHandlerFactory,
@@ -272,7 +267,7 @@ export function getClassificationsTreeIdsProvider({
   imodel: IModelConnection;
   hierarchyConfig: HierarchyConfigForClassificationsTreeIdsProvider;
   visibilityHandlerConfig?: VisibilityHandlerConfigForClassificationsTreeIdsProvider;
-}) {
+}): ClassificationsTreeIdsProvider {
   const hierarchyConfigKey = `${hierarchyConfig.rootClassificationSystemCode}-${[...(hierarchyConfig.elements?.excludedClasses ?? [])].sort().join(",")}`;
   const visibilityHandlerConfigKey = visibilityHandlerConfig?.classificationToCategoriesRelationshipSpecification
     ? `${visibilityHandlerConfig.classificationToCategoriesRelationshipSpecification.fullClassName};${visibilityHandlerConfig.classificationToCategoriesRelationshipSpecification.source}`
@@ -281,16 +276,16 @@ export function getClassificationsTreeIdsProvider({
   return getIdsProvider({
     imodel,
     createIdsProvider: () =>
-      new ClassificationsTreeIdsProvider({
+      createClassificationsTreeIdsProvider({
+        imodelAccess: createIModelAccess({ imodel, hierarchyLevelSizeLimit: "unbounded" }),
+        hierarchyConfig,
+        visibilityHandlerConfig,
         sharedIdsProvider: getSharedIdsProvider({
-          perspective: "3d",
           elementClassName: getClassesByPerspective("3d").elementClass,
           excludedElementClassNames: hierarchyConfig.elements?.excludedClasses,
+          perspective: "3d",
           imodel,
         }),
-        hierarchyConfig,
-        queryExecutor: createECSqlQueryExecutor(imodel),
-        visibilityHandlerConfig,
       }),
     idsProviderKey,
   });

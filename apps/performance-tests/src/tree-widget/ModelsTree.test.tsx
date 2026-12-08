@@ -7,11 +7,11 @@ import { describe, expect } from "vitest";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
 import { ModelsTreeNode, useModelsTree } from "@itwin/tree-widget-react";
 import {
+  createModelsTreeIdsProvider,
   createModelsTreeVisibilityHandler,
+  createSharedIdsProvider,
   defaultModelsTreeHierarchyConfiguration,
   ModelsTreeDefinition,
-  ModelsTreeIdsProvider,
-  SharedIdsProvider,
   SharedTreeContextProvider,
 } from "@itwin/tree-widget-react/internal";
 import { act, renderHook } from "@testing-library/react";
@@ -143,13 +143,13 @@ describe("models tree", () => {
         viewport,
         ...testData,
       });
-      const sharedIdsProvider = new SharedIdsProvider({
+      const sharedIdsProvider = createSharedIdsProvider({
         elementClassName: defaultModelsTreeHierarchyConfiguration.elements.baseClass,
+        imodelAccess,
         perspective: "3d",
-        queryExecutor: imodelAccess,
       });
-      const idsProvider = new ModelsTreeIdsProvider({
-        queryExecutor: imodelAccess,
+      const idsProvider = createModelsTreeIdsProvider({
+        imodelAccess,
         sharedIdsProvider,
         hierarchyConfig: defaultModelsTreeHierarchyConfiguration,
       });
@@ -241,13 +241,13 @@ describe("models tree", () => {
         viewport,
         ...hiddenTestData,
       });
-      const sharedIdsProvider = new SharedIdsProvider({
+      const sharedIdsProvider = createSharedIdsProvider({
         elementClassName: defaultModelsTreeHierarchyConfiguration.elements.baseClass,
+        imodelAccess,
         perspective: "3d",
-        queryExecutor: imodelAccess,
       });
-      const idsProvider = new ModelsTreeIdsProvider({
-        queryExecutor: imodelAccess,
+      const idsProvider = createModelsTreeIdsProvider({
+        imodelAccess,
         sharedIdsProvider,
         hierarchyConfig: defaultModelsTreeHierarchyConfiguration,
       });
@@ -443,14 +443,14 @@ describe("models tree", () => {
             excludedClasses: excludedElementClassNames,
           },
         };
-        const sharedIdsProvider = new SharedIdsProvider({
+        const sharedIdsProvider = createSharedIdsProvider({
           elementClassName: defaultModelsTreeHierarchyConfiguration.elements.baseClass,
-          perspective: "3d",
-          queryExecutor: imodelAccess,
+          imodelAccess,
           excludedElementClassNames,
+          perspective: "3d",
         });
-        const idsProvider = new ModelsTreeIdsProvider({
-          queryExecutor: imodelAccess,
+        const idsProvider = createModelsTreeIdsProvider({
+          imodelAccess,
           sharedIdsProvider,
           hierarchyConfig,
         });

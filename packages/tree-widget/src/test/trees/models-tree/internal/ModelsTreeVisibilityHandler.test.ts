@@ -20,7 +20,7 @@ import { IModelApp, NoRenderApp } from "@itwin/core-frontend";
 import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
-import { CLASS_NAME_GeometricElement3d } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
 import { mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import { defaultHierarchyConfiguration } from "../../../../tree-widget-react/trees/models-tree/ModelsTreeDefinition.js";
 import { buildIModel } from "../../../IModelUtils.js";
@@ -809,7 +809,13 @@ describe("ModelsTreeVisibilityHandler", () => {
       describe("disabling visibility", () => {
         it("hiding intermediate category makes its elements hidden", async () => {
           const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.intermediateCategories;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, idsProvider, imodelAccess, hierarchyConfig, visibleByDefault: true });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            idsProvider,
+            imodelAccess,
+            hierarchyConfig,
+            visibleByDefault: true,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(
@@ -839,7 +845,13 @@ describe("ModelsTreeVisibilityHandler", () => {
 
         it("hiding element under intermediate category makes it hidden", async () => {
           const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.intermediateCategories;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, idsProvider, imodelAccess, hierarchyConfig, visibleByDefault: true });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            idsProvider,
+            imodelAccess,
+            hierarchyConfig,
+            visibleByDefault: true,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(
@@ -869,7 +881,13 @@ describe("ModelsTreeVisibilityHandler", () => {
 
         it("hiding parent element makes children under intermediate category visible", async () => {
           const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.intermediateCategories;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, idsProvider, imodelAccess, visibleByDefault: true });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            idsProvider,
+            imodelAccess,
+            hierarchyConfig,
+            visibleByDefault: true,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(
@@ -1065,7 +1083,12 @@ describe("ModelsTreeVisibilityHandler", () => {
 
         it("empty model hidden by default", async () => {
           const { imodelConnection, idsProvider, imodelAccess, customConfig } = datasets.customConfig;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, hierarchyConfig: customConfig, idsProvider, imodelAccess });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            hierarchyConfig: customConfig,
+            idsProvider,
+            imodelAccess,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await validateModelsTreeHierarchyVisibility({
@@ -1078,7 +1101,12 @@ describe("ModelsTreeVisibilityHandler", () => {
 
         it("showing it makes empty model visible", async () => {
           const { imodelConnection, idsProvider, imodelAccess, customConfig } = datasets.customConfig;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, hierarchyConfig: customConfig, idsProvider, imodelAccess });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            hierarchyConfig: customConfig,
+            idsProvider,
+            imodelAccess,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(node, true);
@@ -1092,7 +1120,12 @@ describe("ModelsTreeVisibilityHandler", () => {
 
         it("gets partial when only empty model is visible", async () => {
           const { imodelConnection, idsProvider, imodelAccess, customConfig, ids } = datasets.customConfig;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, hierarchyConfig: customConfig, idsProvider, imodelAccess });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            hierarchyConfig: customConfig,
+            idsProvider,
+            imodelAccess,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(createModelHierarchyNode({ modelId: ids.emptyModelId }), true);
@@ -1117,7 +1150,12 @@ describe("ModelsTreeVisibilityHandler", () => {
       describe("model with custom class specification elements", () => {
         it("showing it makes it, all its categories and elements visible", async () => {
           const { imodelConnection, idsProvider, imodelAccess, customConfig, ids } = datasets.customConfig;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, hierarchyConfig: customConfig, idsProvider, imodelAccess });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            hierarchyConfig: customConfig,
+            idsProvider,
+            imodelAccess,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(createModelHierarchyNode({ modelId: ids.configurationModelId }), true);
@@ -1140,7 +1178,12 @@ describe("ModelsTreeVisibilityHandler", () => {
 
         it("gets partial when custom class element is visible", async () => {
           const { imodelConnection, idsProvider, imodelAccess, customConfig, ids } = datasets.customConfig;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, hierarchyConfig: customConfig, idsProvider, imodelAccess });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            hierarchyConfig: customConfig,
+            idsProvider,
+            imodelAccess,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(
@@ -1173,7 +1216,12 @@ describe("ModelsTreeVisibilityHandler", () => {
 
         it("gets visible when all custom class elements are visible", async () => {
           const { imodelConnection, idsProvider, imodelAccess, customConfig, ids } = datasets.customConfig;
-          using visibilityTestData = createVisibilityTestData({ imodelConnection, hierarchyConfig: customConfig, idsProvider, imodelAccess });
+          using visibilityTestData = createVisibilityTestData({
+            imodelConnection,
+            hierarchyConfig: customConfig,
+            idsProvider,
+            imodelAccess,
+          });
           const { handler, provider, viewport } = visibilityTestData;
 
           await handler.changeVisibility(
@@ -1421,7 +1469,7 @@ describe("ModelsTreeVisibilityHandler", () => {
         overrides: {
           subjects: { root: "exclude" },
           models: { withoutElements: "include" },
-          elements: { excludedClasses: [CLASS_NAME_GeometricElement3d] },
+          elements: { excludedClasses: [CLASS_NAMES.GeometricElement3d] },
         },
       });
       using visibilityTestData = createVisibilityTestData({

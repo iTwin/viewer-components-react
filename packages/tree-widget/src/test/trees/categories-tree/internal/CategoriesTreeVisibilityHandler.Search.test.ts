@@ -11,7 +11,7 @@ import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
-import { CLASS_NAME_DefinitionModel, CLASS_NAME_SubCategory } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
 import { getClassesByPerspective, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "../../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
 import { createCategoriesTreeVisibilityHandler } from "../../../../tree-widget-react/trees/categories-tree/internal/visibility/CategoriesTreeVisibilityHandler.js";
@@ -71,7 +71,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
       hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
     }) {
       return createIModelHierarchyProvider({
-        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, viewType: perspective }),
+        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, perspective }),
         imodelAccess: props.imodelAccess,
         ...(props.searchPaths ? { search: { paths: props.searchPaths } } : undefined),
       });
@@ -211,7 +211,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const subCategory = insertSubCategory({
                   txn,
                   parentCategoryId: category.id,
@@ -219,7 +219,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 });
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat" });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
                 const siblingSubCategory = insertSubCategory({
                   txn,
                   parentCategoryId: siblingCategory.id,
@@ -363,7 +363,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const parentElement1 = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const parentElement2 = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
@@ -372,7 +372,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const childElement21 = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id, parentId: parentElement2.id });
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat" });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
                 const siblingElement = insertElement({ txn, modelId: elementsModel.id, categoryId: siblingCategory.id });
 
                 return {
@@ -749,7 +749,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const parentElement = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const childElement = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id, parentId: parentElement.id });
@@ -1016,9 +1016,9 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const categoryA = insertCategory({ txn, codeValue: "catA" });
-                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAMES.SubCategory };
                 const categoryB = insertCategory({ txn, codeValue: "catB" });
-                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAMES.SubCategory };
                 const parentElement = insertElement({ txn, modelId: elementsModel.id, categoryId: categoryA.id });
                 const childElement1 = insertElement({ txn, modelId: elementsModel.id, categoryId: categoryB.id, parentId: parentElement.id });
                 const childElement2 = insertElement({ txn, modelId: elementsModel.id, categoryId: categoryB.id, parentId: parentElement.id });
@@ -1286,9 +1286,9 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const categoryA = insertCategory({ txn, codeValue: "catA" });
-                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAMES.SubCategory };
                 const categoryB = insertCategory({ txn, codeValue: "catB" });
-                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAMES.SubCategory };
                 const modeledElement = insertModeledElement({
                   txn,
                   modelId: elementsModel.id,
@@ -1507,7 +1507,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const modeledElement = insertModeledElement({
                   txn,
@@ -1519,7 +1519,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const subModelCategory = insertCategory({ txn, codeValue: "subModel cat" });
                 const subModelElement = insertElement({ txn, userLabel: "subModel el", modelId: subModel.id, categoryId: subModelCategory.id });
                 const subModelElement2 = insertElement({ txn, userLabel: "subModel el 2", modelId: subModel.id, categoryId: subModelCategory.id });
-                const defaultSubCategoryOfSubModelCategory = { id: getDefaultSubCategoryId(subModelCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryOfSubModelCategory = { id: getDefaultSubCategoryId(subModelCategory.id), className: CLASS_NAMES.SubCategory };
 
                 const otherSubModelCategory = insertCategory({ txn, codeValue: "other subModel cat" });
                 const otherSubModelElement = insertElement({
@@ -1528,11 +1528,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
                   modelId: subModel.id,
                   categoryId: otherSubModelCategory.id,
                 });
-                const defaultSubCategoryOfOtherSubModelCategory = { id: getDefaultSubCategoryId(otherSubModelCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryOfOtherSubModelCategory = { id: getDefaultSubCategoryId(otherSubModelCategory.id), className: CLASS_NAMES.SubCategory };
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat" });
                 const siblingElement = insertElement({ txn, modelId: elementsModel.id, categoryId: siblingCategory.id });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
 
                 return {
                   category,
@@ -1884,10 +1884,10 @@ describe("CategoriesTreeVisibilityHandler", () => {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-                const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+                const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
 
                 const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const subCategory = insertSubCategory({
                   txn,
                   parentCategoryId: category.id,
@@ -1896,7 +1896,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 });
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat", modelId: definitionModel.id });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
 
                 return {
                   definitionContainer,

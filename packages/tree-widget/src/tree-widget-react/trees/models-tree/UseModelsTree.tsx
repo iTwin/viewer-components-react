@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { useCallback, useMemo } from "react";
-import { createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
 import modelSvg from "@stratakit/icons/model-cube.svg";
 import {
   EmptyTreeContent,
@@ -18,8 +17,9 @@ import {
 import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js";
 import { useCachedVisibility } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import { useGuid } from "../../shared/internal/hooks/UseGuid.js";
+import { createIModelAccess } from "../../shared/internal/hooks/UseIModelAccess.js";
 import { mergeWithDefaults, stableStringify } from "../../shared/internal/Utils.js";
-import { ModelsTreeIdsProvider } from "./internal/ModelsTreeIdsProvider.js";
+import { createModelsTreeIdsProvider } from "./internal/ModelsTreeIdsProvider.js";
 import { useSearchPaths } from "./internal/UseSearchPaths.js";
 import { ModelsTreeVisibilityHandler } from "./internal/visibility/ModelsTreeVisibilityHandler.js";
 import { createModelsSearchResultsTree } from "./internal/visibility/SearchResultsTree.js";
@@ -38,6 +38,7 @@ import type { ExtendedVisibilityTreeRendererProps } from "../../shared/component
 import type { CreateSearchResultsTreeProps, CreateTreeSpecificVisibilityHandlerProps } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import type { SearchResultsTree } from "../../shared/internal/visibility/BaseSearchResultsTree.js";
 import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
+import type { ModelsTreeIdsProvider } from "./internal/ModelsTreeIdsProvider.js";
 import type { ModelsTreeSearchError, ModelsTreeSubTreeError } from "./internal/UseSearchPaths.js";
 import type { ModelsTreeVisibilityHandlerOverrides } from "./internal/visibility/ModelsTreeVisibilityHandler.js";
 import type { ModelsTreeSearchTargets } from "./internal/visibility/SearchResultsTree.js";
@@ -182,8 +183,8 @@ export function useModelsTree({
   });
 
   const onNodeExpanded = useCallback(() => {
-    void idsProvider.preloadElementModelCategories();
-    void idsProvider.preloadModeledElements();
+    void idsProvider.models.preloadData();
+    void idsProvider.subModeledElements.preloadData();
   }, [idsProvider]);
 
   const getHierarchyDefinition = useCallback<VisibilityTreeProps["getHierarchyDefinition"]>(
@@ -317,19 +318,19 @@ function useModelsTreeIdsProvider({
 }): ModelsTreeIdsProvider {
   const { getSharedIdsProvider, getIdsProvider } = useSharedTreeContext();
   const sharedIdsProvider = getSharedIdsProvider({
-    perspective: "3d",
     elementClassName: hierarchyConfig.elements.baseClass,
     excludedElementClassNames: hierarchyConfig.elements.excludedClasses,
+    perspective: "3d",
     imodel,
   });
 
   const modelsTreeIdsProvider = getIdsProvider({
     imodel,
     createIdsProvider: () =>
-      new ModelsTreeIdsProvider({
-        sharedIdsProvider,
+      createModelsTreeIdsProvider({
+        imodelAccess: createIModelAccess({ imodel, hierarchyLevelSizeLimit: "unbounded" }),
         hierarchyConfig,
-        queryExecutor: createECSqlQueryExecutor(imodel),
+        sharedIdsProvider,
       }),
     idsProviderKey: `${hierarchyConfig.subjects.root}-${hierarchyConfig.models.withoutElements}-${hierarchyConfig.elements.baseClass}-${[
       ...(hierarchyConfig.elements.excludedClasses ?? []),

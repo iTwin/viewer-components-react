@@ -74,7 +74,6 @@ export function useCachedVisibility<TIdsProvider, TSearchTargets>(props: UseCach
   return {
     visibilityHandlerFactory,
     onSearchPathsChanged: useCallback((paths: HierarchySearchTree[] | undefined) => setSearchPaths(paths), []),
-    searchPaths,
   };
 }
 

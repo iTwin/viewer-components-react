@@ -22,11 +22,7 @@ import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { createIModelHierarchyProvider, HierarchySearchTree } from "@itwin/presentation-hierarchies";
-import {
-  CLASS_NAME_GeometricModel3d,
-  CLASS_NAME_SpatialCategory,
-  CLASS_NAME_Subject,
-} from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
 import { mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import { createModelsTreeVisibilityHandler } from "../../../../tree-widget-react/trees/models-tree/internal/visibility/ModelsTreeVisibilityHandler.js";
 import { defaultHierarchyConfiguration, ModelsTreeDefinition } from "../../../../tree-widget-react/trees/models-tree/ModelsTreeDefinition.js";
@@ -569,8 +565,8 @@ describe("ModelsTreeVisibilityHandler", () => {
           categoryId: keys.categoryIds[0],
           parentKeys: [
             keys.parentSubject,
-            { id: keys.subjectIds[0], className: CLASS_NAME_Subject },
-            { id: keys.modelIds[0], className: CLASS_NAME_GeometricModel3d },
+            { id: keys.subjectIds[0], className: CLASS_NAMES.Subject },
+            { id: keys.modelIds[0], className: CLASS_NAMES.GeometricModel3d },
           ],
         });
         await visibilityHandlerWithSearchPaths.changeVisibility(node, true);
@@ -669,8 +665,8 @@ describe("ModelsTreeVisibilityHandler", () => {
         categoryId: keys.category,
         modelId: keys.model,
         parentKeys: [
-          { id: keys.model, className: CLASS_NAME_GeometricModel3d },
-          { id: keys.category, className: CLASS_NAME_SpatialCategory },
+          { id: keys.model, className: CLASS_NAMES.GeometricModel3d },
+          { id: keys.category, className: CLASS_NAMES.SpatialCategory },
         ],
         hasDirectNonSearchTargets: true,
         hasSearchTargetAncestor: false,

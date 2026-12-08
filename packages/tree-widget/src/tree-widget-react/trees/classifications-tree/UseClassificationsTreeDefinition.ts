@@ -105,7 +105,7 @@ export function useClassificationsTreeDefinitionInternal(
     (definitionProps: { imodelAccess: IModelAccess }) => {
       return new ClassificationsTreeDefinition({
         imodelAccess: definitionProps.imodelAccess,
-        getIdsProvider: (imodelKey: string) => imodelsWithIdsProviders.find(({ imodelAccess }) => imodelAccess.imodelKey === imodelKey)!.idsProvider,
+        idsProvider: imodelsWithIdsProviders.find(({ imodelAccess }) => imodelAccess.imodelKey === definitionProps.imodelAccess.imodelKey)!.idsProvider,
         hierarchyConfig,
       });
     },

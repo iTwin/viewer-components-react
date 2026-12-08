@@ -11,7 +11,7 @@ import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
-import { CLASS_NAME_DefinitionModel } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
 import { getClassesByPerspective, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "../../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
 import { createCategoriesTreeVisibilityHandler } from "../../../../tree-widget-react/trees/categories-tree/internal/visibility/CategoriesTreeVisibilityHandler.js";
@@ -75,7 +75,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
       hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
     }) {
       return createIModelHierarchyProvider({
-        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, viewType: perspective }),
+        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, perspective }),
         imodelAccess: props.imodelAccess,
         ...(props.searchPaths ? { search: { paths: props.searchPaths } } : undefined),
       });
@@ -2100,13 +2100,13 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
       describe("elements.excludedClasses", () => {
         it("element of an excluded class participates in visibility", async () => {
-          const { imodelConnection, idsProvider, imodelAccess, keys } = datasets.simple;
+          const { imodelConnection, keys } = datasets.simple;
+          const excludedClasses = [getClassesByPerspective(perspective).elementClass];
 
           using visibilityTestData = await createVisibilityTestData({
             imodelConnection,
-            hierarchyConfig: { elements: { nodes: "include", excludedClasses: [getClassesByPerspective(perspective).elementClass] } },
-            idsProvider,
-            imodelAccess,
+            hierarchyConfig: { elements: { nodes: "include", excludedClasses } },
+            ...createAccessAndIdsProvider({ imodelConnection, perspective, excludedElementClassNames: excludedClasses }),
           });
           const { handler, provider, viewport } = visibilityTestData;
 
@@ -2163,7 +2163,7 @@ async function createDatasets(perspective: "2d" | "3d") {
           //     - Element
           const elementsModel = insertElementsModel({ txn, codeValue: "m" });
           const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-          const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+          const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
 
           const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
           const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
@@ -2191,13 +2191,13 @@ async function createDatasets(perspective: "2d" | "3d") {
           //     - Element2
           const elementsModel = insertElementsModel({ txn, codeValue: "m" });
           const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-          const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+          const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
           const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
           const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
           const subCategory = insertSubCategory({ txn, parentCategoryId: category.id, codeValue: "subCat", modelId: definitionModel.id });
 
           const definitionContainer2 = insertDefinitionContainer({ txn, codeValue: "dc2" });
-          const definitionModel2 = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer2.id });
+          const definitionModel2 = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer2.id });
           const category2 = insertCategory({ txn, codeValue: "cat2", modelId: definitionModel2.id });
           const element2 = insertElement({ txn, modelId: elementsModel.id, categoryId: category2.id });
           const subCategory2 = insertSubCategory({ txn, parentCategoryId: category2.id, codeValue: "subCat2", modelId: definitionModel2.id });
@@ -2233,9 +2233,9 @@ async function createDatasets(perspective: "2d" | "3d") {
           //       - Child element2
           const elementsModel = insertElementsModel({ txn, codeValue: "m" });
           const parentDefinitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-          const parentDefinitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: parentDefinitionContainer.id });
+          const parentDefinitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: parentDefinitionContainer.id });
           const childDefinitionContainer = insertDefinitionContainer({ txn, codeValue: "child dc", modelId: parentDefinitionModel.id });
-          const childDefinitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: childDefinitionContainer.id });
+          const childDefinitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: childDefinitionContainer.id });
           const childCategory = insertCategory({ txn, codeValue: "child cat", modelId: childDefinitionModel.id });
           const childElement = insertElement({ txn, modelId: elementsModel.id, categoryId: childCategory.id });
           const childCategory2 = insertCategory({ txn, codeValue: "child cat2", modelId: childDefinitionModel.id });

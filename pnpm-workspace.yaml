@@ -46,3 +46,4 @@ minimumReleaseAgeExclude:
   - '@itwin/presentation-shared@3.0.0'
   - '@itwin/unified-selection@2.0.4'
   - '@itwin/presentation-components@6.0.1'
+  - '@itwin/presentation-tree-definitions@0.3.5'

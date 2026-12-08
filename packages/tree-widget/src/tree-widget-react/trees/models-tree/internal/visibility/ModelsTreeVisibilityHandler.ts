@@ -70,7 +70,6 @@ export class ModelsTreeVisibilityHandler implements Disposable, TreeSpecificVisi
       idsProvider: this.#props.idsProvider,
       alwaysAndNeverDrawnElementInfo: this.#props.alwaysAndNeverDrawnElementInfo,
       overrideHandler: this.#props.overrideHandler,
-      sharedIdsProvider: this.#props.idsProvider,
       overrides: this.#props.overrides,
     });
   }
@@ -193,7 +192,7 @@ export class ModelsTreeVisibilityHandler implements Disposable, TreeSpecificVisi
       modelId: node.extendedData.modelId,
       categoryId: node.extendedData.categoryId,
       parentElementsPath: node.extendedData.parentElementsPath,
-      computeOnlyOwnStatus: this.#props.idsProvider.canHaveHiddenChildren() || node.children ? undefined : true,
+      computeOnlyOwnStatus: this.#props.idsProvider.elements.canHaveHiddenChildren() || node.children ? undefined : true,
     });
   }
 

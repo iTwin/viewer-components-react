@@ -4,16 +4,16 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
 import categorySvg from "@stratakit/icons/bis-category-3d.svg";
 import { EmptyTreeContent, NoSearchMatches, SearchUnknownError, TooManySearchMatches } from "../../shared/components/EmptyTree.js";
 import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js";
 import { useCachedVisibility } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import { useGuid } from "../../shared/internal/hooks/UseGuid.js";
+import { createIModelAccess } from "../../shared/internal/hooks/UseIModelAccess.js";
 import { getClassesByPerspective, mergeWithDefaults, stableStringify } from "../../shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "./CategoriesTreeDefinition.js";
 import { CategoriesTreeIcon } from "./CategoriesTreeIcon.js";
-import { CategoriesTreeIdsProvider } from "./internal/CategoriesTreeIdsProvider.js";
+import { createCategoriesTreeIdsProvider } from "./internal/CategoriesTreeIdsProvider.js";
 import { useSearchPaths } from "./internal/UseSearchPaths.js";
 import { CategoriesTreeVisibilityHandler } from "./internal/visibility/CategoriesTreeVisibilityHandler.js";
 import { createCategoriesSearchResultsTree } from "./internal/visibility/SearchResultsTree.js";
@@ -29,6 +29,7 @@ import type { SearchResultsTree } from "../../shared/internal/visibility/BaseSea
 import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
 import type { CategoryInfo } from "./CategoriesTreeButtons.js";
 import type { CategoriesTreeHierarchyConfiguration, RequiredCategoriesTreeHierarchyConfiguration } from "./CategoriesTreeDefinition.js";
+import type { CategoriesTreeIdsProvider } from "./internal/CategoriesTreeIdsProvider.js";
 import type { CategoriesTreeSearchError } from "./internal/UseSearchPaths.js";
 import type { CategoriesTreeSearchTargets } from "./internal/visibility/SearchResultsTree.js";
 
@@ -84,25 +85,25 @@ export function useCategoriesTree({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [hierarchyConfigFingerprint],
   );
-  const [viewType, setViewType] = useState<"2d" | "3d">(activeView.viewType === "2d" ? "2d" : "3d");
+  const [perspective, setPerspective] = useState<"2d" | "3d">(activeView.viewType === "2d" ? "2d" : "3d");
   const componentId = useGuid();
 
   // Listen for view type changes
   useEffect(() => {
     return activeView.onDisplayStyleChanged.addListener(() => {
-      setViewType(activeView.viewType === "2d" ? "2d" : "3d");
+      setPerspective(activeView.viewType === "2d" ? "2d" : "3d");
     });
   }, [activeView]);
 
   const idsProvider = useCategoriesTreeIdsProvider({
     imodel: activeView.iModel,
-    activeViewType: viewType,
+    perspective,
     excludedElementClassNames: hierarchyConfiguration.elements.nodes === "include" ? hierarchyConfiguration.elements.excludedClasses : undefined,
   });
 
   const { visibilityHandlerFactory, onSearchPathsChanged } = useCategoriesCachedVisibility({
     activeView,
-    viewType,
+    perspective,
     idsProvider,
     componentId,
     hierarchyConfig: hierarchyConfiguration,
@@ -111,7 +112,7 @@ export function useCategoriesTree({
   const onNodeExpanded = useCallback(() => {
     void idsProvider.preloadDefinitionContainers();
     if (hierarchyConfiguration.elements.nodes === "include") {
-      void idsProvider.preloadElementModelCategories();
+      void idsProvider.models.preloadData();
     }
   }, [idsProvider, hierarchyConfiguration]);
 
@@ -119,12 +120,12 @@ export function useCategoriesTree({
     (props) => {
       return new CategoriesTreeDefinition({
         ...props,
-        viewType,
+        perspective,
         idsProvider,
         hierarchyConfig: hierarchyConfiguration,
       });
     },
-    [viewType, idsProvider, hierarchyConfiguration],
+    [perspective, idsProvider, hierarchyConfiguration],
   );
 
   const { getPaths, searchError } = useSearchPaths({
@@ -133,7 +134,7 @@ export function useCategoriesTree({
     searchLimit,
     idsProvider,
     onSearchPathsChanged,
-    viewType,
+    perspective,
     onCategoriesFiltered,
     componentId,
   });
@@ -179,18 +180,18 @@ function getEmptyTreeContentComponent(searchText?: string, error?: CategoriesTre
 function useCategoriesCachedVisibility(props: {
   activeView: TreeWidgetViewport;
   idsProvider: CategoriesTreeIdsProvider;
-  viewType: "2d" | "3d";
+  perspective: "2d" | "3d";
   componentId: GuidString;
   hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
 }) {
-  const { activeView, idsProvider, viewType, componentId, hierarchyConfig } = props;
-  const { visibilityHandlerFactory, searchPaths, onSearchPathsChanged } = useCachedVisibility<CategoriesTreeIdsProvider, CategoriesTreeSearchTargets>({
+  const { activeView, idsProvider, perspective, componentId, hierarchyConfig } = props;
+  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<CategoriesTreeIdsProvider, CategoriesTreeSearchTargets>({
     activeView,
     idsProvider,
     createSearchResultsTree: useCallback(
       async (filteredTreeProps: CreateSearchResultsTreeProps<CategoriesTreeIdsProvider>) =>
-        createSearchResultsTree({ ...filteredTreeProps, viewClasses: getClassesByPerspective(viewType) }),
-      [viewType],
+        createSearchResultsTree({ ...filteredTreeProps, viewClasses: getClassesByPerspective(perspective) }),
+      [perspective],
     ),
     createTreeSpecificVisibilityHandler: useCallback(
       (specificProps) => createTreeSpecificVisibilityHandler({ ...specificProps, hierarchyConfig }),
@@ -198,10 +199,6 @@ function useCategoriesCachedVisibility(props: {
     ),
     componentId,
   });
-
-  useEffect(() => {
-    idsProvider.clearFilteredElementsModels();
-  }, [searchPaths, idsProvider]);
 
   return {
     visibilityHandlerFactory,
@@ -239,26 +236,30 @@ async function createSearchResultsTree(
 
 function useCategoriesTreeIdsProvider({
   imodel,
-  activeViewType,
+  perspective,
   excludedElementClassNames,
 }: {
   imodel: IModelConnection;
-  activeViewType: "2d" | "3d";
+  perspective: "2d" | "3d";
   excludedElementClassNames?: Array<EC.FullClassNameDotNotation>;
 }): CategoriesTreeIdsProvider {
   const { getSharedIdsProvider, getIdsProvider } = useSharedTreeContext();
 
   const sharedIdsProvider = getSharedIdsProvider({
-    perspective: activeViewType,
-    elementClassName: getClassesByPerspective(activeViewType).elementClass,
+    elementClassName: getClassesByPerspective(perspective).elementClass,
     excludedElementClassNames,
+    perspective,
     imodel,
   });
   const categoriesTreeIdsProvider = getIdsProvider({
     imodel,
     createIdsProvider: () =>
-      new CategoriesTreeIdsProvider({ sharedIdsProvider, type: activeViewType, queryExecutor: createECSqlQueryExecutor(imodel), excludedElementClassNames }),
-    idsProviderKey: `${activeViewType}-${[...(excludedElementClassNames ?? [])].sort().join(",")}-CategoriesTreeIdsProvider`,
+      createCategoriesTreeIdsProvider({
+        imodelAccess: createIModelAccess({ imodel, hierarchyLevelSizeLimit: "unbounded" }),
+        perspective,
+        sharedIdsProvider,
+      }),
+    idsProviderKey: `${perspective}-${[...(excludedElementClassNames ?? [])].sort().join(",")}-CategoriesTreeIdsProvider`,
   });
   return categoriesTreeIdsProvider;
 }
