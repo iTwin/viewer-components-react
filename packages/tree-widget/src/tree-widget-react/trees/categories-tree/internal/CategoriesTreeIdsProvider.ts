@@ -111,7 +111,7 @@ export function createCategoriesTreeIdsProvider(props: {
           return;
         }
         try {
-          await toVoidPromise(toObservable(treeDefinitionsIdsProvider.getAllDefinitionContainersAndCategories({ includeEmpty: true })));
+          await toVoidPromise(treeDefinitionsIdsProvider.getAllDefinitionContainersAndCategories({ includeEmpty: true }));
         } catch {}
       },
       getAllContainedCategories: ({ definitionContainerIds }: { definitionContainerIds: Id64Arg }) =>

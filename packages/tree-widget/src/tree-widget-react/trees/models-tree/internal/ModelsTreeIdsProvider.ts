@@ -14,7 +14,8 @@ import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies
 import type { ECSchemaProvider } from "@itwin/presentation-shared";
 import type { ModelsTreeIdsProvider as TreeDefinitionsModelsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
 import type { SharedIdsLookups, SharedIdsProvider } from "../../../shared/internal/idsProviders/SharedIdsProvider.js";
-import type { ModelId, ReadonlyId64Arg } from "../../../shared/internal/Types.js";
+import type { ModelId } from "../../../shared/internal/Types.js";
+import type { ReadonlyId64Arg } from "../../../shared/TreeWidgetViewport.js";
 import type { RequiredModelsTreeHierarchyConfiguration } from "../ModelsTreeDefinition.js";
 
 /**
