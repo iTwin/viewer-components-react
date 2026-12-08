@@ -7,8 +7,8 @@ import { getOrCreate, iterateId64 } from "./Utils.js";
 
 import type { BeEvent, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
-import type { PerModelCategoryOverride, TreeWidgetViewport } from "../TreeWidgetViewport.js";
-import type { CategoryId, ElementId, ModelId, ReadonlyId64Arg, SubCategoryId } from "./Types.js";
+import type { PerModelCategoryOverride, ReadonlyId64Arg, TreeWidgetViewport } from "../TreeWidgetViewport.js";
+import type { CategoryId, ElementId, ModelId, SubCategoryId } from "./Types.js";
 
 /**
  * A wrapper over TreeWidgetViewport that buffers changes to the viewport.

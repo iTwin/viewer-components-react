@@ -7,7 +7,8 @@ import { assert, Id64 } from "@itwin/core-bentley";
 import { CLASS_NAMES } from "./ClassNameDefinitions.js";
 
 import type { Id64Arg, Id64Array, Id64Set, Id64String } from "@itwin/core-bentley";
-import type { CategoryId, ElementId, ReadonlyId64Arg } from "./Types.js";
+import type { ReadonlyId64Arg } from "../TreeWidgetViewport.js";
+import type { CategoryId, ElementId } from "./Types.js";
 
 /** @internal */
 export function setDifference<T>(lhs: ReadonlySet<T>, rhs: ReadonlySet<T>): Set<T> {
