@@ -19,6 +19,7 @@ import type {
   InstancesNodeKey,
   LimitingECSqlQueryExecutor,
   NodePostProcessor,
+  NodeParser,
   NodePreProcessor,
   ProcessedHierarchyNode,
 } from "@itwin/presentation-hierarchies";
@@ -174,6 +175,8 @@ type ModelsTreeInstanceKeyPaths = ReturnType<ReturnType<typeof createModelsTree>
  */
 export class ModelsTreeDefinition implements HierarchyDefinition {
   #impl: HierarchyDefinition;
+  public readonly parseNode?: NodeParser;
+  public readonly preProcessNode?: NodePreProcessor;
 
   public constructor(props: ModelsTreeDefinitionProps) {
     this.#impl = createModelsTree({
@@ -182,9 +185,9 @@ export class ModelsTreeDefinition implements HierarchyDefinition {
       hierarchyConfig: props.hierarchyConfig,
       uniqueId: props.componentId,
     }).hierarchyDefinition;
+    this.parseNode = this.#impl.parseNode?.bind(this.#impl);
+    this.preProcessNode = this.#impl.preProcessNode?.bind(this.#impl);
   }
-
-  public preProcessNode: NodePreProcessor = async (props) => (this.#impl.preProcessNode ? this.#impl.preProcessNode(props) : props.node);
 
   public postProcessNode: NodePostProcessor = async (props) => {
     const node = this.#impl.postProcessNode ? await this.#impl.postProcessNode(props) : props.node;

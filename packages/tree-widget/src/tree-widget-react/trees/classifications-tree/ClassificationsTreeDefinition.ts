@@ -15,6 +15,7 @@ import type {
   HierarchyDefinition,
   LimitingECSqlQueryExecutor,
   NodePostProcessor,
+  NodeParser,
   NodePreProcessor,
 } from "@itwin/presentation-hierarchies";
 import type { EC, ECSchemaProvider, InstanceKey } from "@itwin/presentation-shared";
@@ -79,6 +80,8 @@ type ClassificationsTreeInstanceKeyPaths = ReturnType<ReturnType<typeof createCl
  */
 export class ClassificationsTreeDefinition implements HierarchyDefinition {
   #impl: HierarchyDefinition;
+  public readonly parseNode?: NodeParser;
+  public readonly preProcessNode?: NodePreProcessor;
 
   public constructor(props: ClassificationsTreeDefinitionProps) {
     this.#impl = createClassificationsTree({
@@ -86,9 +89,9 @@ export class ClassificationsTreeDefinition implements HierarchyDefinition {
       idsProvider: props.idsProvider,
       hierarchyConfig: props.hierarchyConfig,
     }).hierarchyDefinition;
+    this.parseNode = this.#impl.parseNode?.bind(this.#impl);
+    this.preProcessNode = this.#impl.preProcessNode?.bind(this.#impl);
   }
-
-  public preProcessNode: NodePreProcessor = async (props) => (this.#impl.preProcessNode ? this.#impl.preProcessNode(props) : props.node);
 
   public postProcessNode: NodePostProcessor = async (props) => {
     const node = this.#impl.postProcessNode ? await this.#impl.postProcessNode(props) : props.node;
