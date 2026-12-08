@@ -1,5 +1,18 @@
 # Change Log - @itwin/tree-widget-react
 
+## 4.3.0
+
+### Minor Changes
+
+- [#1878](https://github.com/iTwin/viewer-components-react/pull/1878): Models, categories and classifications trees now use hierarchy definitions from `@itwin/presentation-tree-definitions`.
+
+  `TreeWidgetViewport` functions now accept read-only ID collections: `changeModelDisplay`, `changeCategoryDisplay`, `setPerModelCategoryOverride` and `clearPerModelCategoryOverrides` take `ReadonlyArray` / `ReadonlySet` of IDs, and `setNeverDrawn` / `setAlwaysDrawn` take a `ReadonlySet`.
+
+### Patch Changes
+
+- [#1908](https://github.com/iTwin/viewer-components-react/pull/1908): Fix visibility in the models and categories tree search results when the same category appears under multiple parents.
+- [#1909](https://github.com/iTwin/viewer-components-react/pull/1909): Showing or hiding a nested category in the models or categories tree no longer changes the visibility of descendants in other categories outside the selected branch.
+
 ## 4.2.1
 
 ### Patch Changes
