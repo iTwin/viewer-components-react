@@ -7,7 +7,6 @@ import { assert, Id64 } from "@itwin/core-bentley";
 import { CLASS_NAMES } from "./ClassNameDefinitions.js";
 
 import type { Id64Arg, Id64Array, Id64Set, Id64String } from "@itwin/core-bentley";
-import type { ReadonlyId64Arg } from "../TreeWidgetViewport.js";
 import type { CategoryId, ElementId } from "./Types.js";
 
 /** @internal */
@@ -239,16 +238,6 @@ function areSetsEqual<T>(lhs: ReadonlySet<T>, rhs: ReadonlySet<T>): boolean {
     }
   }
   return true;
-}
-
-/**
- * Same as `Id64.iterable`, but accepts read-only collections.
- *
- * TODO: replace with `Id64.iterable` once `@itwin/core-bentley` peer dependency is bumped to `5.15` or later.
- * @internal
- */
-export function iterateId64(ids: ReadonlyId64Arg): Iterable<Id64String> {
-  return typeof ids === "string" ? [ids] : ids;
 }
 
 /** @internal */

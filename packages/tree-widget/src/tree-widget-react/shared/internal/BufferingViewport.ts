@@ -3,7 +3,8 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { getOrCreate, iterateId64 } from "./Utils.js";
+import { Id64 } from "@itwin/core-bentley";
+import { getOrCreate } from "./Utils.js";
 
 import type { BeEvent, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
@@ -137,14 +138,14 @@ export class BufferingViewport implements TreeWidgetViewport {
   // --- Write methods ---
 
   public changeModelDisplay(props: { modelIds: ReadonlyId64Arg; display: boolean }): void {
-    for (const id of iterateId64(props.modelIds)) {
+    for (const id of Id64.iterable(props.modelIds)) {
       this.#changedModelDisplay.set(id, props.display);
     }
     this.#onCommitCallbacks.push(() => this.#realViewport.changeModelDisplay(props));
   }
 
   public changeCategoryDisplay(props: { categoryIds: ReadonlyId64Arg; display: boolean; enableAllSubCategories?: boolean }): void {
-    for (const id of iterateId64(props.categoryIds)) {
+    for (const id of Id64.iterable(props.categoryIds)) {
       this.#changedCategoryDisplay.set(id, props.display);
     }
     this.#onCommitCallbacks.push(() => this.#realViewport.changeCategoryDisplay(props));
@@ -156,9 +157,9 @@ export class BufferingViewport implements TreeWidgetViewport {
   }
 
   public setPerModelCategoryOverride(props: { modelIds: ReadonlyId64Arg; categoryIds: ReadonlyId64Arg; override: PerModelCategoryOverride }): void {
-    for (const modelId of iterateId64(props.modelIds)) {
+    for (const modelId of Id64.iterable(props.modelIds)) {
       const modelEntry = getOrCreate({ map: this.#changedPerModelCategoryOverrides, key: modelId, createFunc: () => new Map() });
-      for (const categoryId of iterateId64(props.categoryIds)) {
+      for (const categoryId of Id64.iterable(props.categoryIds)) {
         modelEntry.set(categoryId, props.override);
       }
     }
@@ -168,7 +169,7 @@ export class BufferingViewport implements TreeWidgetViewport {
   public clearPerModelCategoryOverrides(props?: { modelIds?: ReadonlyId64Arg }): void {
     if (props?.modelIds) {
       const clearPerModelCategoryOverridesSet = this.#getClearPerModelCategoryOverridesSet();
-      for (const modelId of iterateId64(props.modelIds)) {
+      for (const modelId of Id64.iterable(props.modelIds)) {
         clearPerModelCategoryOverridesSet.add(modelId);
         this.#changedPerModelCategoryOverrides.delete(modelId);
       }

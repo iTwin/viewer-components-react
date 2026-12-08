@@ -29,6 +29,8 @@ export type ReadonlyId64Arg = Id64String | ReadonlyArray<Id64String> | ReadonlyS
 /** @public */
 export type PerModelCategoryOverride = "show" | "hide" | "none";
 
+/* eslint-disable @typescript-eslint/no-deprecated -- iTwin.js Core 5.16 deprecates these `Viewport` APIs in favor of
+`IModelDisplayReference`, which isn't available in older versions. TODO: switch once the minimum Core peer dependency is 5.16. */
 /**
  * Creates a `TreeWidgetViewport`.
  * @beta
@@ -104,6 +106,7 @@ export function createTreeWidgetViewport(viewport: Viewport): TreeWidgetViewport
     },
   };
 }
+/* eslint-enable @typescript-eslint/no-deprecated */
 
 /**
  * A simplified interface for a Viewport that is used by the Tree Widget to control and determine visibility.

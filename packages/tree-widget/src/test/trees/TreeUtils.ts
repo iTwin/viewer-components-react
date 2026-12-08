@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { BeEvent, Id64 } from "@itwin/core-bentley";
-import { getOrCreate, iterateId64 } from "../../tree-widget-react/shared/internal/Utils.js";
+import { getOrCreate } from "../../tree-widget-react/shared/internal/Utils.js";
 
 import type { Id64Arg, Id64String } from "@itwin/core-bentley";
 import type { NonGroupingHierarchyNode } from "@itwin/presentation-hierarchies";
@@ -92,7 +92,7 @@ export function createTreeWidgetTestingViewport({
       return isExclusive;
     },
     changeCategoryDisplay: (props) => {
-      for (const categoryId of iterateId64(props.categoryIds)) {
+      for (const categoryId of Id64.iterable(props.categoryIds)) {
         categories.set(categoryId, { isVisible: props.display });
         if (props.enableAllSubCategories && props.display) {
           const entry = subCategories.get(categoryId);
@@ -105,7 +105,7 @@ export function createTreeWidgetTestingViewport({
       onDisplayedCategoriesChanged.shouldFireOnRender = true;
     },
     changeModelDisplay: (props) => {
-      for (const modelId of iterateId64(props.modelIds)) {
+      for (const modelId of Id64.iterable(props.modelIds)) {
         models.set(modelId, { isVisible: props.display });
       }
       onDisplayedModelsChanged.shouldFireOnRender = true;
@@ -136,9 +136,9 @@ export function createTreeWidgetTestingViewport({
       onAlwaysDrawnChanged.shouldFireOnRender = true;
     },
     setPerModelCategoryOverride: (props) => {
-      for (const modelId of iterateId64(props.modelIds)) {
+      for (const modelId of Id64.iterable(props.modelIds)) {
         const entry = getOrCreate({ map: perModelCategoryOverrides, key: modelId, createFunc: () => new Map() });
-        for (const categoryId of iterateId64(props.categoryIds)) {
+        for (const categoryId of Id64.iterable(props.categoryIds)) {
           entry.set(categoryId, { override: props.override });
         }
       }
@@ -153,7 +153,7 @@ export function createTreeWidgetTestingViewport({
     },
     clearPerModelCategoryOverrides: (props) => {
       for (const [modelId, categoryMap] of perModelCategoryOverrides) {
-        if (props?.modelIds && ![...iterateId64(props.modelIds)].includes(modelId)) {
+        if (props?.modelIds && ![...Id64.iterable(props.modelIds)].includes(modelId)) {
           continue;
         }
         const categoryIds = [...categoryMap.keys()];
