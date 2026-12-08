@@ -12,7 +12,7 @@ import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { collect, toObservable } from "../../../../tree-widget-react/shared/internal/Rxjs.js";
+import { collect, getFirstValue, toObservable } from "../../../../tree-widget-react/shared/internal/Rxjs.js";
 import { buildIModel } from "../../../IModelUtils.js";
 import { getDefaultSubCategoryId } from "../../TreeUtils.js";
 import { createAccessAndIdsProvider, getInsertFunctionByPerspective } from "./Utils.js";
@@ -56,9 +56,7 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns empty list for empty definition containers", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
           expect(
-            await firstValueFrom(
-              toObservable(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.emptyDefContainer.id] })),
-            ),
+            await getFirstValue(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.emptyDefContainer.id] })),
           ).toEqual({
             categories: [],
             definitionContainers: [],
@@ -68,8 +66,8 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns empty list when child definition container is empty", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
           expect(
-            await firstValueFrom(
-              toObservable(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.emptyParentDefContainer.id] })),
+            await getFirstValue(
+              idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.emptyParentDefContainer.id] }),
             ),
           ).toEqual({
             categories: [],
@@ -80,9 +78,7 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns child non empty definition container", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
           expect(
-            await firstValueFrom(
-              toObservable(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.parentDefContainer.id] })),
-            ),
+            await getFirstValue(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.parentDefContainer.id] })),
           ).toEqual({
             categories: [
               {
@@ -99,10 +95,8 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns child definition container when it has empty category and includeEmpty is true", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
           expect(
-            await firstValueFrom(
-              toObservable(
-                idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.parentDefContainer.id], includeEmpty: true }),
-              ),
+            await getFirstValue(
+              idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.parentDefContainer.id], includeEmpty: true }),
             ),
           ).toEqual({
             categories: [],
@@ -113,13 +107,11 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns empty when child definition container has empty category and includeEmpty is false", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
           expect(
-            await firstValueFrom(
-              toObservable(
-                idsProvider.getDirectChildDefinitionContainersAndCategories({
-                  parentDefinitionContainerIds: [keys.parentDefContainer.id],
-                  includeEmpty: false,
-                }),
-              ),
+            await getFirstValue(
+              idsProvider.getDirectChildDefinitionContainersAndCategories({
+                parentDefinitionContainerIds: [keys.parentDefContainer.id],
+                includeEmpty: false,
+              }),
             ),
           ).toEqual({
             categories: [],
@@ -130,9 +122,7 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns child categories when definition container contains categories", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
           expect(
-            await firstValueFrom(
-              toObservable(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.childDefContainer.id] })),
-            ),
+            await getFirstValue(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.childDefContainer.id] })),
           ).toEqual({
             categories: [
               {
@@ -149,13 +139,11 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns children without elements when includeEmpty is true", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
           expect(
-            await firstValueFrom(
-              toObservable(
-                idsProvider.getDirectChildDefinitionContainersAndCategories({
-                  parentDefinitionContainerIds: [keys.defContainerOfCategories.id],
-                  includeEmpty: true,
-                }),
-              ),
+            await getFirstValue(
+              idsProvider.getDirectChildDefinitionContainersAndCategories({
+                parentDefinitionContainerIds: [keys.defContainerOfCategories.id],
+                includeEmpty: true,
+              }),
             ),
           ).toEqual({
             categories: [
@@ -173,8 +161,8 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns empty when no elements exist", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
           expect(
-            await firstValueFrom(
-              toObservable(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.defContainerOfCategories.id] })),
+            await getFirstValue(
+              idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.defContainerOfCategories.id] }),
             ),
           ).toEqual({
             categories: [],
@@ -185,9 +173,7 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns only children which contain elements", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
           expect(
-            await firstValueFrom(
-              toObservable(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.parentDefContainer.id] })),
-            ),
+            await getFirstValue(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.parentDefContainer.id] })),
           ).toEqual({
             categories: [
               {
@@ -204,9 +190,7 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns children when definition container has parent", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
           expect(
-            await firstValueFrom(
-              toObservable(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.childDefContainer.id] })),
-            ),
+            await getFirstValue(idsProvider.getDirectChildDefinitionContainersAndCategories({ parentDefinitionContainerIds: [keys.childDefContainer.id] })),
           ).toEqual({
             categories: [
               {
@@ -274,7 +258,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns path to existing subCategory", async () => {
           const { keys, idsProvider } = datasets.withoutDefContainers;
-          expect(await firstValueFrom(toObservable(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: keys.subCategory.id })))).toEqual([
+          expect(await getFirstValue(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: keys.subCategory.id }))).toEqual([
             keys.categoryWithSubCategories,
             keys.subCategory,
           ]);
@@ -282,7 +266,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns path to subCategory under definition container", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
-          expect(await firstValueFrom(toObservable(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: keys.subCategory.id })))).toEqual([
+          expect(await getFirstValue(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: keys.subCategory.id }))).toEqual([
             keys.parentDefContainer,
             keys.categoryUnderParentWithSubCategories,
             keys.subCategory,
@@ -356,21 +340,22 @@ describe("CategoriesTreeIdsProvider", () => {
       describe("getDefinitionContainersSearchPaths", () => {
         it("returns empty list when definition container doesn't exist", async () => {
           const { idsProvider } = datasets.withDefContainersAndCategories;
-          expect(await firstValueFrom(toObservable(idsProvider.getDefinitionContainersSearchPaths({ definitionContainerIds: "0x123" })))).toEqual([]);
+          expect(await getFirstValue(idsProvider.getDefinitionContainersSearchPaths({ definitionContainerIds: "0x123" }))).toEqual([]);
         });
 
         it("returns definition container it has elements", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
-          expect(
-            await firstValueFrom(toObservable(idsProvider.getDefinitionContainersSearchPaths({ definitionContainerIds: keys.parentDefContainer.id }))),
-          ).toEqual([keys.parentDefContainer]);
+          expect(await getFirstValue(idsProvider.getDefinitionContainersSearchPaths({ definitionContainerIds: keys.parentDefContainer.id }))).toEqual([
+            keys.parentDefContainer,
+          ]);
         });
 
         it("returns path to definition container when it has parent", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
-          expect(
-            await firstValueFrom(toObservable(idsProvider.getDefinitionContainersSearchPaths({ definitionContainerIds: keys.childDefContainer.id }))),
-          ).toEqual([keys.parentDefContainer, keys.childDefContainer]);
+          expect(await getFirstValue(idsProvider.getDefinitionContainersSearchPaths({ definitionContainerIds: keys.childDefContainer.id }))).toEqual([
+            keys.parentDefContainer,
+            keys.childDefContainer,
+          ]);
         });
       });
 
@@ -383,7 +368,7 @@ describe("CategoriesTreeIdsProvider", () => {
           );
           const { imodelConnection } = buildIModelResult;
           const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, perspective });
-          expect(await firstValueFrom(toObservable(accessAndIdsProvider.idsProvider.getAllDefinitionContainersAndCategories()))).toEqual({
+          expect(await getFirstValue(accessAndIdsProvider.idsProvider.getAllDefinitionContainersAndCategories())).toEqual({
             categories: [],
             definitionContainers: [],
           });
@@ -391,7 +376,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns empty list when no elements exist", async () => {
           const { idsProvider } = datasets.withoutElements;
-          expect(await firstValueFrom(toObservable(idsProvider.getAllDefinitionContainersAndCategories()))).toEqual({
+          expect(await getFirstValue(idsProvider.getAllDefinitionContainersAndCategories())).toEqual({
             categories: [],
             definitionContainers: [],
           });
@@ -399,7 +384,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns categories and definition containers when no elements exist and includeEmpty is set to true", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
-          const result = await firstValueFrom(toObservable(idsProvider.getAllDefinitionContainersAndCategories({ includeEmpty: true })));
+          const result = await getFirstValue(idsProvider.getAllDefinitionContainersAndCategories({ includeEmpty: true }));
           expect(result.categories).toHaveLength(2);
           expect(result.categories).toEqual(expect.arrayContaining([keys.categoryOfDefContainer.id, keys.emptyCategory.id]));
           expect(result.definitionContainers).toHaveLength(2);
@@ -408,7 +393,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns categories and definition containers which have elements", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
-          const result = await firstValueFrom(toObservable(idsProvider.getAllDefinitionContainersAndCategories()));
+          const result = await getFirstValue(idsProvider.getAllDefinitionContainersAndCategories());
           expect(result.categories).toHaveLength(2);
           expect(result.categories).toEqual(expect.arrayContaining([keys.categoryUnderChild.id, keys.categoryUnderParentWithSubCategories.id]));
           expect(result.definitionContainers).toHaveLength(2);
@@ -417,7 +402,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns categories when no definition containers exist", async () => {
           const { keys, idsProvider } = datasets.withoutDefContainers;
-          const result = await firstValueFrom(toObservable(idsProvider.getAllDefinitionContainersAndCategories()));
+          const result = await getFirstValue(idsProvider.getAllDefinitionContainersAndCategories());
           expect(result.categories).toHaveLength(2);
           expect(result.categories).toEqual(expect.arrayContaining([keys.category.id, keys.categoryWithSubCategories.id]));
           expect(result.definitionContainers).toHaveLength(0);
@@ -433,7 +418,7 @@ describe("CategoriesTreeIdsProvider", () => {
           );
           const { imodelConnection } = buildIModelResult;
           const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, perspective });
-          expect(await firstValueFrom(toObservable(accessAndIdsProvider.idsProvider.getRootDefinitionContainersAndCategories()))).toEqual({
+          expect(await getFirstValue(accessAndIdsProvider.idsProvider.getRootDefinitionContainersAndCategories())).toEqual({
             categories: [],
             definitionContainers: [],
           });
@@ -441,7 +426,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns empty list when no elements exist", async () => {
           const { idsProvider } = datasets.withoutElements;
-          expect(await firstValueFrom(toObservable(idsProvider.getRootDefinitionContainersAndCategories()))).toEqual({
+          expect(await getFirstValue(idsProvider.getRootDefinitionContainersAndCategories())).toEqual({
             categories: [],
             definitionContainers: [],
           });
@@ -449,7 +434,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns root categories and definition containers when no elements exist and includeEmpty is set to true", async () => {
           const { keys, idsProvider } = datasets.withoutElements;
-          expect(await firstValueFrom(toObservable(idsProvider.getRootDefinitionContainersAndCategories({ includeEmpty: true })))).toEqual({
+          expect(await getFirstValue(idsProvider.getRootDefinitionContainersAndCategories({ includeEmpty: true }))).toEqual({
             categories: [
               {
                 id: keys.emptyCategory.id,
@@ -465,7 +450,7 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns root categories", async () => {
           const { keys, idsProvider } = datasets.withoutDefContainers;
 
-          const result = await firstValueFrom(toObservable(idsProvider.getRootDefinitionContainersAndCategories()));
+          const result = await getFirstValue(idsProvider.getRootDefinitionContainersAndCategories());
           expect(result.categories).toHaveLength(2);
           expect(result.categories).toEqual(
             expect.arrayContaining([
@@ -483,7 +468,7 @@ describe("CategoriesTreeIdsProvider", () => {
 
         it("returns root definition containers", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
-          expect(await firstValueFrom(toObservable(idsProvider.getRootDefinitionContainersAndCategories()))).toEqual({
+          expect(await getFirstValue(idsProvider.getRootDefinitionContainersAndCategories())).toEqual({
             categories: [],
             definitionContainers: [keys.parentDefContainer.id],
           });

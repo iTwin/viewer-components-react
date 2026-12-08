@@ -15,8 +15,8 @@ import type {
   HierarchyDefinition,
   InstancesNodeKey,
   LimitingECSqlQueryExecutor,
-  NodePostProcessor,
   NodeParser,
+  NodePostProcessor,
   NodePreProcessor,
   ProcessedHierarchyNode,
 } from "@itwin/presentation-hierarchies";

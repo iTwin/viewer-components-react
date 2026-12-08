@@ -18,7 +18,7 @@ import { withEditTxn } from "@itwin/core-backend";
 import { IModel } from "@itwin/core-common";
 import { CLASS_NAMES } from "../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
 import { createSharedIdsProvider, getSharedIdsLookups } from "../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
-import { toObservable } from "../../../tree-widget-react/shared/internal/Rxjs.js";
+import { getFirstValue } from "../../../tree-widget-react/shared/internal/Rxjs.js";
 import { buildIModel, insertGeometricModelWithPartition } from "../../IModelUtils.js";
 import { createIModelAccess, createIModelMock } from "../../trees/Common.js";
 
@@ -127,7 +127,7 @@ describe("SharedIdsProvider", () => {
       const { imodelConnection, ...keys } = buildIModelResult;
       const provider = createProvider(imodelConnection);
 
-      const result = await firstValueFrom(toObservable(provider.models.getData()));
+      const result = await getFirstValue(provider.models.getData());
 
       expect([...result.modelsCategoriesInfo.keys()]).toEqual([keys.model.id]);
       expect(result.categoryModelsInfo.get(keys.category.id)).toEqual([

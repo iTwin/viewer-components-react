@@ -3,10 +3,9 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { firstValueFrom } from "rxjs";
 import { assert } from "@itwin/core-bentley";
 import { CLASS_NAMES } from "../../../../shared/internal/ClassNameDefinitions.js";
-import { toObservable } from "../../../../shared/internal/Rxjs.js";
+import { getFirstValue } from "../../../../shared/internal/Rxjs.js";
 import { getOrCreate, ParentElementsPath } from "../../../../shared/internal/Utils.js";
 import {
   createSearchResultsTree,
@@ -139,9 +138,7 @@ class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<Proc
     }
 
     const subModels =
-      rawElementsArray.length === 0
-        ? new Set<Id64String>()
-        : await firstValueFrom(toObservable(this.#props.idsProvider.subModeledElements.getAllSubModeledElements()));
+      rawElementsArray.length === 0 ? new Set<Id64String>() : await getFirstValue(this.#props.idsProvider.subModeledElements.getAllSubModeledElements());
     const getActualParentElementsPath =
       subModels.size > 0
         ? (potentialPath: ParentElementsPath): ParentElementsPath => {

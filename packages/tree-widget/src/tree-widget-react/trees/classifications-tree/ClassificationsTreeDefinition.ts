@@ -14,8 +14,8 @@ import type {
   DefineHierarchyLevelProps,
   HierarchyDefinition,
   LimitingECSqlQueryExecutor,
-  NodePostProcessor,
   NodeParser,
+  NodePostProcessor,
   NodePreProcessor,
 } from "@itwin/presentation-hierarchies";
 import type { EC, ECSchemaProvider, InstanceKey } from "@itwin/presentation-shared";
