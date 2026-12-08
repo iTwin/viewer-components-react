@@ -441,6 +441,133 @@ describe("ModelsTreeVisibilityHandler", () => {
     });
 
     describe("intermediate categories", () => {
+      it.each([
+        { action: "showing", on: true, changed: "visible", unchanged: "hidden" },
+        { action: "hiding", on: false, changed: "hidden", unchanged: "visible" },
+      ] as const)("$action nested category changes only descendants under its parent", async ({ on, changed, unchanged }) => {
+        await using buildIModelResult = await buildIModel(async (imodel) =>
+          withEditTxn(imodel, (txn) => {
+            const model = insertPhysicalModelWithPartition({ txn, partitionParentId: IModel.rootSubjectId, codeValue: "model" });
+            const category = insertSpatialCategory({ txn, codeValue: "category" });
+            const childCategory = insertSpatialCategory({ txn, codeValue: "childCategory" });
+            const grandChildCategory = insertSpatialCategory({ txn, codeValue: "grandChildCategory" });
+            const otherCategory = insertSpatialCategory({ txn, codeValue: "otherCategory" });
+            const parent = insertPhysicalElement({ txn, modelId: model.id, categoryId: category.id });
+            const childElement = insertPhysicalElement({ txn, modelId: model.id, categoryId: childCategory.id, parentId: parent.id });
+            const grandChild = insertPhysicalElement({ txn, modelId: model.id, categoryId: grandChildCategory.id, parentId: childElement.id });
+            const parent2 = insertPhysicalElement({ txn, modelId: model.id, categoryId: childCategory.id });
+            const childElement2 = insertPhysicalElement({ txn, modelId: model.id, categoryId: otherCategory.id, parentId: parent2.id });
+            return { model, category, childCategory, grandChildCategory, otherCategory, parent, childElement, grandChild, parent2, childElement2 };
+          }),
+        );
+        const { imodelConnection, ...keys } = buildIModelResult;
+        using visibilityTestData = createVisibilityTestData({
+          imodelConnection,
+          hierarchyConfig,
+          visibleByDefault: !on,
+          ...createAccessAndIdsProvider({ imodelConnection, hierarchyConfig }),
+        });
+        const { handler, provider, viewport } = visibilityTestData;
+        viewport.changeModelDisplay({ modelIds: keys.model.id, display: true });
+
+        await handler.changeVisibility(
+          createCategoryHierarchyNode({
+            modelId: keys.model.id,
+            categoryId: keys.childCategory.id,
+            hasChildren: true,
+            parentElementsPath: [{ elementIds: [keys.parent.id], categoryIds: keys.category.id }],
+          }),
+          on,
+        );
+
+        await validateModelsTreeHierarchyVisibility({
+          provider,
+          handler,
+          viewport,
+          // oxfmt-ignore
+          expectations: {
+            [keys.model.id]: "partial",
+              [`${keys.model.id}-${keys.category.id}`]: "partial",
+                [keys.parent.id]: "partial",
+                  [`${keys.parent.id}-${keys.childCategory.id}`]: changed,
+                    [keys.childElement.id]: changed,
+                      [`${keys.childElement.id}-${keys.grandChildCategory.id}`]: changed,
+                        [keys.grandChild.id]: changed,
+              [`${keys.model.id}-${keys.childCategory.id}`]: "partial",
+                [keys.parent2.id]: "partial",
+                  [`${keys.parent2.id}-${keys.otherCategory.id}`]: unchanged,
+                    [keys.childElement2.id]: unchanged,
+          },
+        });
+      });
+
+      it.each([
+        { action: "showing", on: true, changed: "visible", unchanged: "hidden" },
+        { action: "hiding", on: false, changed: "hidden", unchanged: "visible" },
+      ] as const)("$action nested category does not change descendants of a sibling category under the same parent", async ({ on, changed, unchanged }) => {
+        await using buildIModelResult = await buildIModel(async (imodel) =>
+          withEditTxn(imodel, (txn) => {
+            const model = insertPhysicalModelWithPartition({ txn, partitionParentId: IModel.rootSubjectId, codeValue: "model" });
+            const category = insertSpatialCategory({ txn, codeValue: "category" });
+            const childCategory = insertSpatialCategory({ txn, codeValue: "childCategory" });
+            const siblingCategory = insertSpatialCategory({ txn, codeValue: "siblingCategory" });
+            const grandChildCategory = insertSpatialCategory({ txn, codeValue: "grandChildCategory" });
+            const parent = insertPhysicalElement({ txn, modelId: model.id, categoryId: category.id });
+            const childElement = insertPhysicalElement({ txn, modelId: model.id, categoryId: childCategory.id, parentId: parent.id });
+            const grandChild = insertPhysicalElement({ txn, modelId: model.id, categoryId: grandChildCategory.id, parentId: childElement.id });
+            const siblingElement = insertPhysicalElement({ txn, modelId: model.id, categoryId: siblingCategory.id, parentId: parent.id });
+            const siblingGrandChild = insertPhysicalElement({ txn, modelId: model.id, categoryId: grandChildCategory.id, parentId: siblingElement.id });
+            return { model, category, childCategory, siblingCategory, grandChildCategory, parent, childElement, grandChild, siblingElement, siblingGrandChild };
+          }),
+        );
+        const { imodelConnection, ...keys } = buildIModelResult;
+        using visibilityTestData = createVisibilityTestData({
+          imodelConnection,
+          hierarchyConfig,
+          visibleByDefault: !on,
+          ...createAccessAndIdsProvider({ imodelConnection, hierarchyConfig }),
+        });
+        const { handler, provider, viewport } = visibilityTestData;
+        viewport.changeModelDisplay({ modelIds: keys.model.id, display: true });
+        viewport.changeCategoryDisplay({ categoryIds: keys.grandChildCategory.id, display: on, enableAllSubCategories: true });
+        if (on) {
+          viewport.setNeverDrawn({ elementIds: new Set([keys.grandChild.id, keys.siblingGrandChild.id]) });
+        } else {
+          viewport.setAlwaysDrawn({ elementIds: new Set([keys.grandChild.id, keys.siblingGrandChild.id]) });
+        }
+        viewport.renderFrame();
+
+        await handler.changeVisibility(
+          createCategoryHierarchyNode({
+            modelId: keys.model.id,
+            categoryId: keys.childCategory.id,
+            hasChildren: true,
+            parentElementsPath: [{ elementIds: [keys.parent.id], categoryIds: keys.category.id }],
+          }),
+          on,
+        );
+
+        await validateModelsTreeHierarchyVisibility({
+          provider,
+          handler,
+          viewport,
+          // oxfmt-ignore
+          expectations: {
+            [keys.model.id]: "partial",
+              [`${keys.model.id}-${keys.category.id}`]: "partial",
+                [keys.parent.id]: "partial",
+                  [`${keys.parent.id}-${keys.childCategory.id}`]: changed,
+                    [keys.childElement.id]: changed,
+                      [`${keys.childElement.id}-${keys.grandChildCategory.id}`]: changed,
+                        [keys.grandChild.id]: changed,
+                  [`${keys.parent.id}-${keys.siblingCategory.id}`]: unchanged,
+                    [keys.siblingElement.id]: unchanged,
+                      [`${keys.siblingElement.id}-${keys.grandChildCategory.id}`]: unchanged,
+                        [keys.siblingGrandChild.id]: unchanged,
+          },
+        });
+      });
+
       it("showing parent element only adds children with non-matching categories to always drawn", async () => {
         await using buildIModelResult = await buildIModel(async (imodel) =>
           withEditTxn(imodel, (txn) => {

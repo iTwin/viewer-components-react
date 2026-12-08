@@ -93,6 +93,11 @@ type SetType = "always" | "never";
 
 /** A memoized factory that resolves the always/never drawn elements accessor for a given set type. */
 type ElementsAccessor = (setType: SetType) => Observable<AlwaysAndNeverDrawnElementsAccessor>;
+type DescendantElementsScope = Parameters<SharedIdsLookups["elements"]["getDescendantsCounts"]>[0];
+interface ScopedDescendantsCounts {
+  scope: DescendantElementsScope;
+  counts: Array<{ categoryId: CategoryId; count: number }>;
+}
 
 /**
  * Base class for visibility status getters and modifiers.
@@ -541,7 +546,7 @@ export class BaseVisibilityHelper implements Disposable {
             return of(categoryVisibility);
           }
         }
-        const parentElementIds = props.parentElementsPath.length > 0 ? props.parentElementsPath[props.parentElementsPath.length - 1].elementIds : [undefined];
+        const parentElementIds = ParentElementsPath.getLastParentIds(props.parentElementsPath) ?? [undefined];
         const descendantsCountsObs = from(parentElementIds).pipe(
           mergeMap((parentElementId) =>
             this.#props.idsProvider.elements.getDescendantsCounts({ modelId: props.modelId, categoryId: props.categoryId, parentElementId }),
@@ -1105,17 +1110,14 @@ export class BaseVisibilityHelper implements Disposable {
     const source = subscribeAll({
       ids: props.elementIds,
       getObservable: (elementId) =>
-        props.ignoreDescendants?.(elementId)
-          ? of([])
-          : this.#props.idsProvider.elements.getDescendantsCounts({ parentElementId: elementId, modelId: props.modelId }),
-    });
+        props.ignoreDescendants?.(elementId) ? EMPTY : this.getScopedDescendantsCounts({ parentElementId: elementId, modelId: props.modelId }),
+    }).pipe(map(({ result }) => result));
     return this.collectDescendantElementsToChange({
       source,
       modelId: props.modelId,
       on: props.on,
       parentElementsPath: props.parentElementsPath,
       ignoreChildCategory: () => false,
-      getChildElementsScope: (sourceId) => ({ parentElementId: sourceId }),
     });
   }
 
@@ -1127,26 +1129,29 @@ export class BaseVisibilityHelper implements Disposable {
     parentElementsPath: ParentElementsPath;
   }): Observable<{ matchingDesiredState: Id64Set; notMatchingDesiredState: Id64Array }> {
     const categoryIdsSet = Id64.toIdSet(props.categoryIds);
+    const lastParentIds = ParentElementsPath.getLastParentIds(props.parentElementsPath);
+    const parentElementIds = lastParentIds ?? [undefined];
     const source = subscribeAll({
       ids: props.categoryIds,
       getObservable: (categoryId) =>
         this.#props.idsProvider.categories.hasParentElements({ categoryId }).pipe(
-          mergeMap((hasParentElements) => {
-            if (!hasParentElements) {
-              return of([]);
-            }
-            return this.#props.idsProvider.elements.getDescendantsCounts({ modelId: props.modelId, categoryId });
-          }),
+          filter((hasParentElements) => hasParentElements),
+          mergeMap(() => from(parentElementIds)),
+          mergeMap((parentElementId) => this.getScopedDescendantsCounts({ modelId: props.modelId, categoryId, parentElementId })),
         ),
-    });
+    }).pipe(map(({ result }) => result));
     return this.collectDescendantElementsToChange({
       source,
       modelId: props.modelId,
       on: props.on,
       parentElementsPath: props.parentElementsPath,
+      categorySegment: lastParentIds !== undefined ? { categoryIds: props.categoryIds } : undefined,
       ignoreChildCategory: (childCategoryId) => categoryIdsSet.has(childCategoryId),
-      getChildElementsScope: (sourceId) => ({ categoryId: sourceId }),
     });
+  }
+
+  private getScopedDescendantsCounts(scope: DescendantElementsScope): Observable<ScopedDescendantsCounts> {
+    return this.#props.idsProvider.elements.getDescendantsCounts(scope).pipe(map((counts) => ({ scope, counts })));
   }
 
   /**
@@ -1158,20 +1163,20 @@ export class BaseVisibilityHelper implements Disposable {
    * 3. For non-matching categories: fetches all child element IDs (to be added to A/N drawn).
    */
   private collectDescendantElementsToChange(props: {
-    source: Observable<{ sourceId: Id64String; result: Array<{ categoryId: CategoryId; count: number }> }>;
+    source: Observable<ScopedDescendantsCounts>;
     modelId: Id64String;
     on: boolean;
     parentElementsPath: ParentElementsPath;
+    categorySegment?: ElementPathSegment;
     ignoreChildCategory: (childCategoryId: CategoryId) => boolean;
-    getChildElementsScope: (sourceId: Id64String) => { parentElementId: Id64String } | { categoryId: Id64String };
   }): Observable<{ matchingDesiredState: Id64Set; notMatchingDesiredState: Id64Array }> {
-    const { source, modelId, on, parentElementsPath, ignoreChildCategory, getChildElementsScope } = props;
+    const { source, modelId, on, parentElementsPath, categorySegment, ignoreChildCategory } = props;
     const getElementsAccessor = this.#createElementsAccessor({ modelId, elementCategoryPath: parentElementsPath });
     return source.pipe(
       reduce(
-        (acc, { sourceId, result: descendantsCounts }) => {
-          const nonMatchingCategoriesForSource = new Array<CategoryId>();
-          for (const { categoryId: childCategoryId } of descendantsCounts) {
+        (acc, { scope, counts }) => {
+          const nonMatchingCategoriesForScope = new Array<CategoryId>();
+          for (const { categoryId: childCategoryId } of counts) {
             if (ignoreChildCategory(childCategoryId)) {
               continue;
             }
@@ -1179,7 +1184,7 @@ export class BaseVisibilityHelper implements Disposable {
               continue;
             }
             if (acc.nonMatchingCategories.has(childCategoryId)) {
-              nonMatchingCategoriesForSource.push(childCategoryId);
+              nonMatchingCategoriesForScope.push(childCategoryId);
               continue;
             }
             const categoryMatchesDesiredState =
@@ -1188,37 +1193,31 @@ export class BaseVisibilityHelper implements Disposable {
               acc.matchingCategories.add(childCategoryId);
             } else {
               acc.nonMatchingCategories.add(childCategoryId);
-              nonMatchingCategoriesForSource.push(childCategoryId);
+              nonMatchingCategoriesForScope.push(childCategoryId);
             }
           }
-          if (nonMatchingCategoriesForSource.length > 0) {
-            acc.sourceWithNonMatchingCategories.push({ sourceId, categoryIds: nonMatchingCategoriesForSource });
+          if (nonMatchingCategoriesForScope.length > 0) {
+            acc.scopesWithNonMatchingCategories.push({ scope, categoryIds: nonMatchingCategoriesForScope });
           }
           return acc;
         },
         {
           matchingCategories: new Set<CategoryId>(),
           nonMatchingCategories: new Set<CategoryId>(),
-          sourceWithNonMatchingCategories: new Array<{ sourceId: Id64String; categoryIds: Id64Array }>(),
+          scopesWithNonMatchingCategories: new Array<{ scope: DescendantElementsScope; categoryIds: Id64Array }>(),
         },
       ),
-      mergeMap(({ matchingCategories, sourceWithNonMatchingCategories }) => {
+      mergeMap(({ matchingCategories, scopesWithNonMatchingCategories }) => {
         return forkJoin({
           matchingDesiredState:
             matchingCategories.size > 0
               ? getElementsAccessor(on ? "never" : "always").pipe(
-                  map(({ getAlwaysOrNeverDrawnElements }) => getAlwaysOrNeverDrawnElements()),
+                  map(({ getAlwaysOrNeverDrawnElements }) => getAlwaysOrNeverDrawnElements(categorySegment)),
                   map((groupedElements) => getElementsListMatchingCategories({ groupedElements, categories: matchingCategories })),
                 )
               : of(new Set<Id64String>()),
-          notMatchingDesiredState: from(sourceWithNonMatchingCategories).pipe(
-            mergeMap(({ sourceId, categoryIds }) =>
-              this.#props.idsProvider.elements.getChildElements({
-                modelId,
-                childCategoryIds: categoryIds,
-                ...getChildElementsScope(sourceId),
-              }),
-            ),
+          notMatchingDesiredState: from(scopesWithNonMatchingCategories).pipe(
+            mergeMap(({ scope, categoryIds }) => this.#props.idsProvider.elements.getChildElements({ ...scope, childCategoryIds: categoryIds })),
             toArray(),
             map((childElements) => ([] as ElementId[]).concat(...childElements)),
             defaultIfEmpty([]),
