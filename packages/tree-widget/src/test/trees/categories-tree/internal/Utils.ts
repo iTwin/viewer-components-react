@@ -27,7 +27,6 @@ import type { Id64Array, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { ClassGroupingNodeKey, GroupingHierarchyNode, NonGroupingHierarchyNode } from "@itwin/presentation-hierarchies";
 import type { EC, InstanceKey, Props } from "@itwin/presentation-shared";
-import type { SharedIdsProvider } from "../../../../tree-widget-react/shared/internal/idsProviders/SharedIdsProvider.js";
 import type { ElementId, ModelId } from "../../../../tree-widget-react/shared/internal/Types.js";
 import type { ParentElementsPath } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import type { CategoriesTreeIdsProvider } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsProvider.js";
@@ -270,7 +269,6 @@ export function createAccessAndIdsProvider({
 }): {
   imodelAccess: IModelAccess;
   idsProvider: CategoriesTreeIdsProvider;
-  sharedIdsProvider: SharedIdsProvider;
 } {
   const imodelAccess = createIModelAccess(imodelConnection);
   const sharedIdsProvider = createSharedIdsProvider({
@@ -281,9 +279,5 @@ export function createAccessAndIdsProvider({
   });
   const idsProvider = createCategoriesTreeIdsProvider({ imodelAccess, perspective, sharedIdsProvider });
 
-  return {
-    imodelAccess,
-    idsProvider,
-    sharedIdsProvider,
-  };
+  return { imodelAccess, idsProvider };
 }

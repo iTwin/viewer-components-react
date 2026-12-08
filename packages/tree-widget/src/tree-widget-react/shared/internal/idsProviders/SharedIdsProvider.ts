@@ -135,7 +135,11 @@ export function getSharedIdsLookups({
   const { models, subModeledElements, categories, subCategories, elements } = sharedIdsProvider;
   const sharedLookups: SharedIdsLookups = { models, subModeledElements, categories, subCategories, elements };
   const treeLookups: PartialSharedIdsLookups = treeIdsProvider;
-  const getLookup = <TKey extends keyof SharedIdsLookups>(key: TKey) => overrideObject<SharedIdsLookups[TKey]>(sharedLookups[key], treeLookups[key]);
+  const getLookup = <TKey extends keyof SharedIdsLookups>(key: TKey): SharedIdsLookups[TKey] => {
+    const sharedLookup = sharedLookups[key];
+    const treeLookup = treeLookups[key];
+    return treeLookup === undefined || treeLookup === sharedLookup ? sharedLookup : extendObject({ base: sharedLookup, extension: treeLookup });
+  };
   return {
     models: getLookup("models"),
     subModeledElements: getLookup("subModeledElements"),
@@ -143,15 +147,6 @@ export function getSharedIdsLookups({
     subCategories: getLookup("subCategories"),
     elements: getLookup("elements"),
   };
-}
-
-/** Returns `base` with properties of `overrides` taking precedence, keeping getters (e.g. `state`) of both live. */
-function overrideObject<T extends object>(base: T, overrides: Partial<T> | undefined): T {
-  if (overrides === undefined || overrides === base) {
-    return base;
-  }
-  // the spread only provides the type - all its properties are replaced by the descriptors
-  return Object.defineProperties({ ...base }, { ...Object.getOwnPropertyDescriptors(base), ...Object.getOwnPropertyDescriptors(overrides) });
 }
 
 /**

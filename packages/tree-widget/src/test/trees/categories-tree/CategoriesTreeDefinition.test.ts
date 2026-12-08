@@ -81,12 +81,12 @@ describe("Categories tree", () => {
           );
           const { imodelConnection, ...keys } = buildIModelResult;
           for (const preloadCache of [false, true]) {
-            const { imodelAccess, idsProvider, sharedIdsProvider } = createAccessAndIdsProvider({ imodelConnection, perspective });
+            const { imodelAccess, idsProvider } = createAccessAndIdsProvider({ imodelConnection, perspective });
             if (preloadCache) {
-              await sharedIdsProvider.models.preloadData();
+              await idsProvider.models.preloadData();
               await idsProvider.preloadDefinitionContainers();
             }
-            expect(sharedIdsProvider.models.state === "loaded").toBe(preloadCache);
+            expect(idsProvider.models.state === "loaded").toBe(preloadCache);
             expect(idsProvider.state === "loaded").toBe(preloadCache);
             using provider = createIModelHierarchyProvider({
               imodelAccess,

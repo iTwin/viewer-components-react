@@ -335,7 +335,7 @@ export function createAccessAndIdsProvider({
     hierarchyConfig: mergedConfig,
     sharedIdsProvider,
   });
-  return { imodelAccess, idsProvider, sharedIdsProvider };
+  return { imodelAccess, idsProvider };
 }
 
 export function createVisibilityTestData(props: {

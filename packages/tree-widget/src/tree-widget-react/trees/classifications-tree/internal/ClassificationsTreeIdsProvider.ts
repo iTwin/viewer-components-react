@@ -177,7 +177,7 @@ export function createClassificationsTreeIdsProvider(props: {
           return;
         }
         try {
-          await toVoidPromise(toObservable(treeDefinitionsIdsProvider.getAllClassifications()));
+          await toVoidPromise(treeDefinitionsIdsProvider.getAllClassifications());
         } catch {}
       },
       getAllContainedCategories,

@@ -7,7 +7,6 @@ import { PerModelCategoryVisibility } from "@itwin/core-frontend";
 
 import type { BeEvent, Id64Arg, Id64Set, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection, Viewport } from "@itwin/core-frontend";
-import type { ReadonlyId64Arg } from "./internal/Types.js";
 
 // iTwin.js Core `Viewport` APIs take mutable `Id64Arg` / `Id64Set` even though they don't modify them, so read-only
 // arguments are cast. TODO: remove these casts once https://github.com/iTwin/itwinjs-core/issues/10069 is resolved.
@@ -21,9 +20,17 @@ function toId64Set(ids: ReadonlySet<Id64String>): Id64Set {
   return new Set(ids);
 }
 
+/**
+ * Same as `Id64Arg`, but accepts read-only collections.
+ * @public
+ */
+export type ReadonlyId64Arg = Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
+
 /** @public */
 export type PerModelCategoryOverride = "show" | "hide" | "none";
 
+/* eslint-disable @typescript-eslint/no-deprecated -- iTwin.js Core 5.16 deprecates these `Viewport` APIs in favor of
+`IModelDisplayReference`, which isn't available in older versions. TODO: switch once the minimum Core peer dependency is 5.16. */
 /**
  * Creates a `TreeWidgetViewport`.
  * @beta
@@ -99,6 +106,7 @@ export function createTreeWidgetViewport(viewport: Viewport): TreeWidgetViewport
     },
   };
 }
+/* eslint-enable @typescript-eslint/no-deprecated */
 
 /**
  * A simplified interface for a Viewport that is used by the Tree Widget to control and determine visibility.
@@ -146,7 +154,7 @@ export interface TreeWidgetViewport {
    * model visibility should not interfere with elements visibility.
    * - `false`, model display should be turned off. All elements which have that model should not be displayed in the viewport.
    */
-  changeModelDisplay: (props: { modelIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>; display: boolean }) => void;
+  changeModelDisplay: (props: { modelIds: ReadonlyId64Arg; display: boolean }) => void;
   /**
    * Should return true if category specified by `categoryId` is visible in the viewport.
    *
@@ -172,11 +180,7 @@ export interface TreeWidgetViewport {
    * - `false`, category and its' sub-categories display should be turned off. All elements which have that category should not be displayed in the viewport,
    * unless element has per-model category `Show` override, or is in the `alwaysDrawn` set.
    */
-  changeCategoryDisplay: (props: {
-    categoryIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
-    display: boolean;
-    enableAllSubCategories?: boolean;
-  }) => void;
+  changeCategoryDisplay: (props: { categoryIds: ReadonlyId64Arg; display: boolean; enableAllSubCategories?: boolean }) => void;
   /**
    * Should return true if sub-category specified by `subCategoryId` is visible in the viewport.
    *
@@ -200,15 +204,11 @@ export interface TreeWidgetViewport {
   /** Returns an iterable of per-model-category overrides. */
   perModelCategoryOverrides: Readonly<Iterable<{ modelId: Id64String; categoryId: Id64String; visible: boolean }>>;
   /** Should change the override state of one or more categories for one or more models. */
-  setPerModelCategoryOverride: (props: {
-    modelIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
-    categoryIds: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
-    override: PerModelCategoryOverride;
-  }) => void;
+  setPerModelCategoryOverride: (props: { modelIds: ReadonlyId64Arg; categoryIds: ReadonlyId64Arg; override: PerModelCategoryOverride }) => void;
   /** Should return the per-model category override. */
   getPerModelCategoryOverride: (props: { modelId: Id64String; categoryId: Id64String }) => PerModelCategoryOverride;
   /** Should remove per-model category override for the specified models. */
-  clearPerModelCategoryOverrides: (props?: { modelIds?: Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String> }) => void;
+  clearPerModelCategoryOverrides: (props?: { modelIds?: ReadonlyId64Arg }) => void;
   /**
    * Ids of elements which should not be displayed.
    *

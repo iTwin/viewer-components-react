@@ -52,7 +52,7 @@ describe("ModelsTreeVisibilityHandler", () => {
       hierarchyConfig: resolvedHierarchyConfig,
       sharedIdsProvider,
     });
-    return { idsProvider, sharedIdsProvider };
+    return idsProvider;
   }
   describe("#unit", () => {
     function createFakeIModelAccess(): Pick<ECSchemaProvider, "classDerivesFrom"> {
@@ -135,10 +135,10 @@ describe("ModelsTreeVisibilityHandler", () => {
       it("can call original implementation", async () => {
         let useOriginalImplFlag = false;
         using viewport = createFakeViewport();
-        const idsProviders = createIdsProvider(viewport.iModel);
+        const idsProvider = createIdsProvider(viewport.iModel);
         using handler = createModelsTreeVisibilityHandler({
           viewport,
-          ...idsProviders,
+          idsProvider,
           overrides: {
             getElementsVisibilityStatus: async ({ originalImplementation }) => {
               return useOriginalImplFlag ? originalImplementation() : createVisibilityStatus("hidden");
@@ -162,10 +162,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             getSubjectsVisibilityStatus: vi.fn().mockResolvedValue(createVisibilityStatus("visible")),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });
@@ -605,10 +605,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             getCategoriesVisibilityStatus: vi.fn().mockResolvedValue(createVisibilityStatus("visible")),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });
@@ -869,10 +869,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             getElementsVisibilityStatus: vi.fn().mockResolvedValue(createVisibilityStatus("visible")),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });
@@ -998,10 +998,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             getElementGroupingNodeVisibilityStatus: vi.fn().mockResolvedValue(createVisibilityStatus("visible")),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });
@@ -1174,10 +1174,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             changeSubjectsVisibilityStatus: vi.fn().mockResolvedValue(undefined),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });
@@ -1357,10 +1357,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             changeCategoriesVisibilityStatus: vi.fn().mockResolvedValue(undefined),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });
@@ -1440,10 +1440,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             changeElementsVisibilityStatus: vi.fn().mockResolvedValue(undefined),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });
@@ -1596,10 +1596,10 @@ describe("ModelsTreeVisibilityHandler", () => {
             changeElementGroupingNodeVisibilityStatus: vi.fn().mockResolvedValue(undefined),
           };
           using viewport = createFakeViewport();
-          const idsProviders = createIdsProvider(viewport.iModel);
+          const idsProvider = createIdsProvider(viewport.iModel);
           using handler = createModelsTreeVisibilityHandler({
             viewport,
-            ...idsProviders,
+            idsProvider,
             overrides,
             imodelAccess: createFakeIModelAccess(),
           });

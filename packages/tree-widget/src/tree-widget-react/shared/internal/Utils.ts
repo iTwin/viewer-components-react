@@ -7,7 +7,7 @@ import { assert, Id64 } from "@itwin/core-bentley";
 import { CLASS_NAMES } from "./ClassNameDefinitions.js";
 
 import type { Id64Arg, Id64Array, Id64Set, Id64String } from "@itwin/core-bentley";
-import type { CategoryId, ElementId, ReadonlyId64Arg } from "./Types.js";
+import type { CategoryId, ElementId } from "./Types.js";
 
 /** @internal */
 export function setDifference<T>(lhs: ReadonlySet<T>, rhs: ReadonlySet<T>): Set<T> {
@@ -203,21 +203,13 @@ export function getOrCreate<TKey, TValue>({ map, key, createFunc }: { map: Map<T
  * Creates an object with all own properties of `base` and `extension`, with `extension` taking precedence.
  *
  * Unlike object spread, property descriptors are copied, so getters (e.g. `state` of ids providers) stay live
- * instead of being evaluated once.
+ * instead of being evaluated once. Properties of `extension` that are also in `base` should be compatible with them
+ * (e.g. same or narrower type), as the result is typed as `TBase & TExtension`.
  * @internal
  */
-export function extendObject<TBase extends object, TExtension extends object>({
-  base,
-  extension,
-}: {
-  base: TBase;
-  extension: TExtension;
-}): Omit<TBase, keyof TExtension> & TExtension {
-  return Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(base), ...Object.getOwnPropertyDescriptors(extension) }) as Omit<
-    TBase,
-    keyof TExtension
-  > &
-    TExtension;
+export function extendObject<TBase extends object, TExtension extends object>({ base, extension }: { base: TBase; extension: TExtension }): TBase & TExtension {
+  // the spread only provides the type - all its properties are replaced by the descriptors
+  return Object.defineProperties({ ...base, ...extension }, { ...Object.getOwnPropertyDescriptors(base), ...Object.getOwnPropertyDescriptors(extension) });
 }
 
 /**
@@ -246,16 +238,6 @@ function areSetsEqual<T>(lhs: ReadonlySet<T>, rhs: ReadonlySet<T>): boolean {
     }
   }
   return true;
-}
-
-/**
- * Same as `Id64.iterable`, but accepts read-only collections.
- *
- * TODO: replace with `Id64.iterable` once `@itwin/core-bentley` peer dependency is bumped to `5.15` or later.
- * @internal
- */
-export function iterateId64(ids: ReadonlyId64Arg): Iterable<Id64String> {
-  return typeof ids === "string" ? [ids] : ids;
 }
 
 /** @internal */
