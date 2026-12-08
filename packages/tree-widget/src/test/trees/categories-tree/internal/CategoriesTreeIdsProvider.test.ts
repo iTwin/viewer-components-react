@@ -477,20 +477,20 @@ describe("CategoriesTreeIdsProvider", () => {
 
       describe("getSubCategories", () => {
         it("returns empty list when category doesn't exist", async () => {
-          const { sharedIdsProvider } = datasets.withDefContainersAndCategories;
-          expect(await firstValueFrom(sharedIdsProvider.subCategories.getSubCategories({ categoryId: "0x123" }))).toEqual([]);
+          const { idsProvider } = datasets.withDefContainersAndCategories;
+          expect(await firstValueFrom(idsProvider.subCategories.getSubCategories({ categoryId: "0x123" }))).toEqual([]);
         });
 
         it("returns sub-category when category has one sub-category", async () => {
-          const { keys, sharedIdsProvider } = datasets.withoutDefContainers;
-          expect(await firstValueFrom(sharedIdsProvider.subCategories.getSubCategories({ categoryId: keys.category.id }))).toEqual([
+          const { keys, idsProvider } = datasets.withoutDefContainers;
+          expect(await firstValueFrom(idsProvider.subCategories.getSubCategories({ categoryId: keys.category.id }))).toEqual([
             getDefaultSubCategoryId(keys.category.id),
           ]);
         });
 
         it("returns sub-categories when category has multiple sub-categories", async () => {
-          const { keys, sharedIdsProvider } = datasets.withoutDefContainers;
-          const result = await firstValueFrom(sharedIdsProvider.subCategories.getSubCategories({ categoryId: keys.categoryWithSubCategories.id }));
+          const { keys, idsProvider } = datasets.withoutDefContainers;
+          const result = await firstValueFrom(idsProvider.subCategories.getSubCategories({ categoryId: keys.categoryWithSubCategories.id }));
           expect(result.includes(keys.subCategory.id)).toBe(true);
           expect(result.length).toBe(2);
         });

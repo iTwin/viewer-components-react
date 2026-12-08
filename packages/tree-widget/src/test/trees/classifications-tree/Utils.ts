@@ -193,5 +193,5 @@ export function createAccessAndIdsProvider({
     visibilityHandlerConfig,
     sharedIdsProvider,
   });
-  return { imodelAccess, idsProvider, sharedIdsProvider };
+  return { imodelAccess, idsProvider };
 }

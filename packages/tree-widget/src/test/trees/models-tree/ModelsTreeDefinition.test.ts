@@ -273,16 +273,16 @@ describe("ModelsTreeDefinition", () => {
       );
       const { imodelConnection } = buildIModelResult;
       for (const preloadCache of [false, true]) {
-        const { imodelAccess, idsProvider, sharedIdsProvider } = createAccessAndIdsProvider({
+        const { imodelAccess, idsProvider } = createAccessAndIdsProvider({
           imodelConnection,
           hierarchyConfig: { subjects: { root: "exclude" } },
         });
         if (preloadCache) {
-          await sharedIdsProvider.models.preloadData();
-          await sharedIdsProvider.subModeledElements.preloadData();
+          await idsProvider.models.preloadData();
+          await idsProvider.subModeledElements.preloadData();
         }
-        expect(sharedIdsProvider.models.state === "loaded").toBe(preloadCache);
-        expect(sharedIdsProvider.subModeledElements.state === "loaded").toBe(preloadCache);
+        expect(idsProvider.models.state === "loaded").toBe(preloadCache);
+        expect(idsProvider.subModeledElements.state === "loaded").toBe(preloadCache);
         using provider = createModelsTreeProvider({ imodelConnection, imodelAccess, idsProvider });
         await validateHierarchy({
           provider,
