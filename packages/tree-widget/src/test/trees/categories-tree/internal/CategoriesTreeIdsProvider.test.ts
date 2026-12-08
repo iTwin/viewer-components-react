@@ -12,7 +12,7 @@ import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { collect, getFirstValue, toObservable } from "../../../../tree-widget-react/shared/internal/Rxjs.js";
+import { collect, getFirstValue } from "../../../../tree-widget-react/shared/internal/Rxjs.js";
 import { buildIModel } from "../../../IModelUtils.js";
 import { getDefaultSubCategoryId } from "../../TreeUtils.js";
 import { createAccessAndIdsProvider, getInsertFunctionByPerspective } from "./Utils.js";
@@ -253,7 +253,7 @@ describe("CategoriesTreeIdsProvider", () => {
       describe("getSubCategoriesSearchPaths", () => {
         it("returns no paths when subcategory doesn't exist", async () => {
           const { idsProvider } = datasets.withoutElements;
-          expect(await collect(toObservable(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: "0x123" })))).toEqual([]);
+          expect(await collect(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: "0x123" }))).toEqual([]);
         });
 
         it("returns path to existing subCategory", async () => {
@@ -276,19 +276,19 @@ describe("CategoriesTreeIdsProvider", () => {
         it("returns no paths when subCategory does not have siblings", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
           const defaultSubCategory = getDefaultSubCategoryId(keys.categoryUnderChild.id);
-          expect(await collect(toObservable(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: defaultSubCategory })))).toEqual([]);
+          expect(await collect(idsProvider.getSubCategoriesSearchPaths({ subCategoryIds: defaultSubCategory }))).toEqual([]);
         });
       });
 
       describe("getSearchPathsUpToRootCategory", () => {
         it("returns empty path when category doesn't exist", async () => {
           const { idsProvider } = datasets.withDefContainersAndCategories;
-          expect(await collect(toObservable(idsProvider.getSearchPathsUpToRootCategory({ categoryId: "0x123" })))).toEqual([[]]);
+          expect(await collect(idsProvider.getSearchPathsUpToRootCategory({ categoryId: "0x123" }))).toEqual([[]]);
         });
 
         it("returns empty list when category does not have definition container", async () => {
           const { keys, idsProvider } = datasets.withoutDefContainers;
-          expect(await collect(toObservable(idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.category.id })))).toEqual([[]]);
+          expect(await collect(idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.category.id }))).toEqual([[]]);
         });
 
         it("returns up to category path when it exist under sub-model", async () => {
@@ -317,21 +317,21 @@ describe("CategoriesTreeIdsProvider", () => {
           );
           const { imodelConnection, ...keys } = buildIModelResult;
           const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, perspective });
-          expect(await collect(toObservable(accessAndIdsProvider.idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.category.id })))).toEqual([
+          expect(await collect(accessAndIdsProvider.idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.category.id }))).toEqual([
             [keys.definitionContainer],
           ]);
         });
 
         it("returns path up to category it has definition container", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
-          expect(await collect(toObservable(idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.categoryUnderParentWithSubCategories.id })))).toEqual(
-            [[keys.parentDefContainer]],
-          );
+          expect(await collect(idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.categoryUnderParentWithSubCategories.id }))).toEqual([
+            [keys.parentDefContainer],
+          ]);
         });
 
         it("returns path up to nested category", async () => {
           const { keys, idsProvider } = datasets.withDefContainersAndCategories;
-          expect(await collect(toObservable(idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.categoryUnderChild.id })))).toEqual([
+          expect(await collect(idsProvider.getSearchPathsUpToRootCategory({ categoryId: keys.categoryUnderChild.id }))).toEqual([
             [keys.parentDefContainer, keys.childDefContainer],
           ]);
         });

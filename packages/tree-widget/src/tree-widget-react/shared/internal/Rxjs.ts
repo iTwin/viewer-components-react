@@ -56,13 +56,13 @@ export async function toVoidPromise(source: Subscribable<unknown>): Promise<void
 }
 
 /**
- * Returns observable results in an array
+ * Returns all values emitted by the given source in an array.
  * @internal
  */
-export async function collect<T>(obs: ObservableInput<T>): Promise<T[]> {
+export async function collect<T>(source: ObservableInput<T> | Subscribable<T>): Promise<T[]> {
   return new Promise((resolve, reject) => {
     const arr = new Array<T>();
-    from(obs).subscribe({
+    (isSubscribable(source) ? toObservable(source) : from(source)).subscribe({
       next(item: T) {
         arr.push(item);
       },
@@ -184,4 +184,8 @@ export function fromWithRelease(props: {
     return source.obs;
   }
   return source.obs.pipe(releaseMainThreadOnItemsCount(props.releaseOnCount));
+}
+
+function isSubscribable<T>(source: ObservableInput<T> | Subscribable<T>): source is Subscribable<T> {
+  return typeof source === "object" && source !== null && "subscribe" in source;
 }
