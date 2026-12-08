@@ -18,7 +18,7 @@ import type { Id64Set, Id64String } from "@itwin/core-bentley";
 import type { HierarchySearchTree } from "@itwin/presentation-hierarchies";
 import type { EC, ECSchemaProvider } from "@itwin/presentation-shared";
 import type { ModelsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
-import type { CategoryId, ElementId } from "../../../../shared/internal/Types.js";
+import type { ElementId } from "../../../../shared/internal/Types.js";
 import type {
   BaseSearchResultsTreeNode,
   SearchResultsTree,
@@ -105,7 +105,8 @@ interface InternalSearchTargets {
 
 interface ProcessedNodes {
   allElements: Map<ElementId, Omit<ElementNode, "children">>;
-  searchTargetCategories: Map<CategoryId, Omit<CategoryNode, "children">>;
+  // A category can be a search target under multiple parents, each with its own raw node.
+  searchTargetCategories: Map<RawCategoryNode, Omit<CategoryNode, "children">>;
 }
 
 interface ModelsTreeSearchResultsNodesHandlerProps {
@@ -168,7 +169,7 @@ class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<Proc
         potentialModelId: categoryNode.potentialModelId,
         getActualParentElementsPath,
       });
-      result.searchTargetCategories.set(categoryNode.id, {
+      result.searchTargetCategories.set(categoryNode, {
         ...categoryNode,
         modelId,
         parentElementsPath,
@@ -224,7 +225,7 @@ class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<Proc
         this.addInternalTarget(internalSearchTargets, searchResultsNode);
         return;
       }
-      const categoryTargetNode = processedNodes.searchTargetCategories.get(rawNode.id);
+      const categoryTargetNode = processedNodes.searchTargetCategories.get(searchResultsNode);
       assert(categoryTargetNode !== undefined);
       this.addInternalTarget(internalSearchTargets, categoryTargetNode);
       return;

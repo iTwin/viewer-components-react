@@ -694,6 +694,75 @@ describe("ModelsTreeVisibilityHandler", () => {
       });
     });
 
+    it("updates only the matching parent branch when showing a repeated child category search target", async () => {
+      await using buildIModelResult = await buildIModel(async (imodel) =>
+        withEditTxn(imodel, (txn) => {
+          const model = insertPhysicalModelWithPartition({ txn, partitionParentId: IModel.rootSubjectId, codeValue: "model" });
+          const parentCategory = insertSpatialCategory({ txn, codeValue: "parent category" });
+          const childCategory = insertSpatialCategory({ txn, codeValue: "child category" });
+          const parent = insertPhysicalElement({ txn, modelId: model.id, categoryId: parentCategory.id });
+          const otherParent = insertPhysicalElement({ txn, modelId: model.id, categoryId: parentCategory.id });
+          const child = insertPhysicalElement({ txn, modelId: model.id, categoryId: childCategory.id, parentId: parent.id });
+          const otherChild = insertPhysicalElement({ txn, modelId: model.id, categoryId: childCategory.id, parentId: otherParent.id });
+          return { model, parentCategory, childCategory, parent, otherParent, child, otherChild };
+        }),
+      );
+      const { imodelConnection } = buildIModelResult;
+      const searchPaths = [
+        {
+          identifier: buildIModelResult.model,
+          children: [
+            {
+              identifier: buildIModelResult.parentCategory,
+              children: [
+                { identifier: buildIModelResult.parent, children: [{ identifier: buildIModelResult.childCategory }] },
+                { identifier: buildIModelResult.otherParent, children: [{ identifier: buildIModelResult.childCategory }] },
+              ],
+            },
+          ],
+        },
+      ];
+      using visibilityTestData = createFilteredVisibilityTestData({
+        imodelConnection,
+        searchPaths,
+        ...createAccessAndIdsProvider({ imodelConnection, hierarchyConfig: { subjects: { root: "exclude" } } }),
+      });
+      const { visibilityHandlerWithSearchPaths, providerWithSearchPaths, viewport } = visibilityTestData;
+      viewport.setNeverDrawn({
+        elementIds: new Set([buildIModelResult.parent.id, buildIModelResult.otherParent.id, buildIModelResult.child.id, buildIModelResult.otherChild.id]),
+      });
+      viewport.renderFrame();
+
+      await visibilityHandlerWithSearchPaths.changeVisibility(
+        createCategoryHierarchyNode({
+          modelId: buildIModelResult.model.id,
+          categoryId: buildIModelResult.childCategory.id,
+          hasChildren: true,
+          parentKeys: [buildIModelResult.model, buildIModelResult.parentCategory, buildIModelResult.parent],
+          parentElementsPath: [{ elementIds: [buildIModelResult.parent.id], categoryIds: buildIModelResult.parentCategory.id }],
+          search: { isSearchTarget: true },
+        }),
+        true,
+      );
+
+      await validateModelsTreeHierarchyVisibility({
+        provider: providerWithSearchPaths,
+        handler: visibilityHandlerWithSearchPaths,
+        viewport,
+        // oxfmt-ignore
+        expectations: {
+          [buildIModelResult.model.id]: "partial",
+            [`${buildIModelResult.model.id}-${buildIModelResult.parentCategory.id}`]: "partial",
+              [buildIModelResult.parent.id]: "partial",
+                [`${buildIModelResult.parent.id}-${buildIModelResult.childCategory.id}`]: "visible",
+                  [buildIModelResult.child.id]: "visible",
+              [buildIModelResult.otherParent.id]: "hidden",
+                [`${buildIModelResult.otherParent.id}-${buildIModelResult.childCategory.id}`]: "hidden",
+                  [buildIModelResult.otherChild.id]: "hidden",
+        },
+      });
+    });
+
     describe("path with intermediate categories", () => {
       let visibilityTestData: ReturnType<typeof createFilteredVisibilityTestData>;
       beforeEach(() => {

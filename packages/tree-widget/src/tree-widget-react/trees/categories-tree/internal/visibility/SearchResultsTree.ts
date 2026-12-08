@@ -127,7 +127,8 @@ interface InternalSearchTargets {
 
 interface ProcessedNodes {
   searchResultsElements: Map<ElementId, Omit<ElementNode, "children">>;
-  searchTargetCategories: Map<CategoryId, Omit<CategoryNode, "children">>;
+  // A category can be a search target under multiple parents, each with its own raw node.
+  searchTargetCategories: Map<RawCategoryNode, Omit<CategoryNode, "children">>;
 }
 
 interface CategoriesTreeSearchResultsNodesHandlerProps {
@@ -197,7 +198,7 @@ class CategoriesTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<
         getActualParentElementsPath,
         searchResultsElementsModels,
       });
-      result.searchTargetCategories.set(categoryNode.id, {
+      result.searchTargetCategories.set(categoryNode, {
         ...categoryNode,
         modelId,
         parentElementsPath,
@@ -259,7 +260,7 @@ class CategoriesTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<
         this.addInternalTarget(internalSearchTargets, searchResultsNode);
         return;
       }
-      const categoryTargetNode = processedNodes.searchTargetCategories.get(node.id);
+      const categoryTargetNode = processedNodes.searchTargetCategories.get(searchResultsNode);
       assert(categoryTargetNode !== undefined);
       this.addInternalTarget(internalSearchTargets, categoryTargetNode);
       return;

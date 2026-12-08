@@ -1006,6 +1006,74 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
         });
 
+        it("shows a repeated child category search target only under the toggled non-target parent", async () => {
+          await using buildIModelResult = await buildIModel(async (imodel) =>
+            withEditTxn(imodel, (txn) => {
+              const model = insertElementsModel({ txn, codeValue: "model" });
+              const otherModel = insertElementsModel({ txn, codeValue: "other model" });
+              const parentCategory = insertCategory({ txn, codeValue: "parent category" });
+              const childCategory = insertCategory({ txn, codeValue: "child category" });
+              const parent = insertElement({ txn, modelId: model.id, categoryId: parentCategory.id });
+              const otherParent = insertElement({ txn, modelId: otherModel.id, categoryId: parentCategory.id });
+              const child = insertElement({ txn, modelId: model.id, categoryId: childCategory.id, parentId: parent.id });
+              const otherChild = insertElement({ txn, modelId: otherModel.id, categoryId: childCategory.id, parentId: otherParent.id });
+              return { model, parentCategory, childCategory, parent, otherParent, child, otherChild };
+            }),
+          );
+          const { imodelConnection, ...keys } = buildIModelResult;
+          const searchPaths = [
+            {
+              identifier: keys.parentCategory,
+              children: [
+                { identifier: keys.parent, children: [{ identifier: keys.childCategory }] },
+                { identifier: keys.otherParent, children: [{ identifier: keys.childCategory }] },
+              ],
+            },
+          ];
+          using visibilityTestData = await createFilteredVisibilityTestData({
+            imodelConnection,
+            searchPaths,
+            visibleByDefault: false,
+            subCategoriesOfCategories: [keys.parentCategory, keys.childCategory].map(({ id }) => ({
+              categoryId: id,
+              subCategories: getDefaultSubCategoryId(id),
+            })),
+            ...createAccessAndIdsProvider({ imodelConnection, perspective }),
+          });
+          const { visibilityHandlerWithSearchPaths, providerWithSearchPaths, viewport } = visibilityTestData;
+          viewport.setNeverDrawn({ elementIds: new Set([keys.parent.id, keys.otherParent.id, keys.child.id, keys.otherChild.id]) });
+          viewport.renderFrame();
+
+          await visibilityHandlerWithSearchPaths.changeVisibility(
+            createElementHierarchyNode({
+              elementId: keys.parent.id,
+              modelId: keys.model.id,
+              categoryId: keys.parentCategory.id,
+              parentKeys: [keys.parentCategory],
+              perspective,
+              hasChildren: true,
+              search: { isSearchTarget: false, childrenTargetPaths: [{ identifier: keys.childCategory }] },
+            }),
+            true,
+          );
+
+          await validateCategoriesTreeHierarchyVisibility({
+            provider: providerWithSearchPaths,
+            handler: visibilityHandlerWithSearchPaths,
+            viewport,
+            // oxfmt-ignore
+            expectations: {
+              [keys.parentCategory.id]: "partial",
+                [keys.parent.id]: "visible",
+                  [`${keys.parent.id}-${keys.childCategory.id}`]: "visible",
+                    [keys.child.id]: "visible",
+                [keys.otherParent.id]: "hidden",
+                  [`${keys.otherParent.id}-${keys.childCategory.id}`]: "hidden",
+                    [keys.otherChild.id]: "hidden",
+            },
+          });
+        });
+
         describe("category with intermediate categories hierarchy", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
