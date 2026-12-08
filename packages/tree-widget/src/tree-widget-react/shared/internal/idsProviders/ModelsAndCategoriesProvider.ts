@@ -5,17 +5,17 @@
 
 import { defer, map, reduce, shareReplay, toArray } from "rxjs";
 import { catchBeSQLiteInterrupts } from "../hooks/UseErrorState.js";
-import { getClassesByView } from "../Utils.js";
+import { getClassesByPerspective } from "../Utils.js";
 
 import type { Observable } from "rxjs";
-import type { GuidString, Id64Set } from "@itwin/core-bentley";
+import type { GuidString } from "@itwin/core-bentley";
 import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies";
 import type { CategoryId, ModelId } from "../Types.js";
 
-interface ModelsAndCategoriesCacheProps {
+interface ModelsAndCategoriesProviderProps {
   queryExecutor: LimitingECSqlQueryExecutor;
   componentId: GuidString;
-  type: "2d" | "3d";
+  perspective: "2d" | "3d";
 }
 
 /** @internal */
@@ -25,35 +25,35 @@ export interface ModelInfo {
 }
 
 /**
- * Caches all models and categories of the given view type.
+ * Provides and caches all models and categories of the given perspective.
  *
- * Unlike `ElementModelCategoriesCache`, this cache doesn't look at elements, so the queries are cheap even on large iModels.
+ * Unlike `SharedIdsProvider` model and category data, this doesn't look at elements, so the queries are cheap even on large iModels.
  * As a result, returned models and categories may not contain any elements.
  * @internal
  */
-export class ModelsAndCategoriesCache {
+export class ModelsAndCategoriesProvider {
   #queryExecutor: LimitingECSqlQueryExecutor;
   #componentId: GuidString;
   #componentName: string;
-  #type: "2d" | "3d";
+  #perspective: "2d" | "3d";
   #models: Observable<Array<ModelInfo>> | undefined;
-  #categories: Observable<Id64Set> | undefined;
+  #categories: Observable<ReadonlySet<CategoryId>> | undefined;
 
-  constructor(props: ModelsAndCategoriesCacheProps) {
+  constructor(props: ModelsAndCategoriesProviderProps) {
     this.#queryExecutor = props.queryExecutor;
     this.#componentId = props.componentId;
-    this.#type = props.type;
-    this.#componentName = "ModelsAndCategoriesCache";
+    this.#perspective = props.perspective;
+    this.#componentName = "ModelsAndCategoriesProvider";
   }
 
-  /** Returns all non-private and non-template models of the view type. */
-  public getAllModelsOfViewType(): Observable<Array<ModelInfo>> {
+  /** Returns all non-private and non-template models of the perspective. */
+  public getAllModels(): Observable<Array<ModelInfo>> {
     this.#models ??= defer(() => {
       const query = `
         SELECT
           this.ECInstanceId id,
-          ${this.#type === "3d" ? "IIF(this.$->IsPlanProjection?, 1, 0)" : "0"} isPlanProjection
-        FROM ${getClassesByView(this.#type).modelClass} this
+          ${this.#perspective === "3d" ? "IIF(this.$->IsPlanProjection?, 1, 0)" : "0"} isPlanProjection
+        FROM ${getClassesByPerspective(this.#perspective).modelClass} this
         WHERE NOT this.IsPrivate AND NOT this.IsTemplate
       `;
       return this.#queryExecutor.createQueryReader(
@@ -69,12 +69,12 @@ export class ModelsAndCategoriesCache {
     return this.#models;
   }
 
-  /** Returns all categories of the view type. */
-  public getAllCategoriesOfViewType(): Observable<Id64Set> {
+  /** Returns all categories of the perspective. */
+  public getAllCategories(): Observable<ReadonlySet<CategoryId>> {
     this.#categories ??= defer(() => {
       const query = `
         SELECT this.ECInstanceId id
-        FROM ${getClassesByView(this.#type).categoryClass} this
+        FROM ${getClassesByPerspective(this.#perspective).categoryClass} this
       `;
       return this.#queryExecutor.createQueryReader(
         { ecsql: query },

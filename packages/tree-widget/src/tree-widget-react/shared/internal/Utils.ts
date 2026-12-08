@@ -123,8 +123,8 @@ export function parseIdsSelectorResult(selectorResult: any): Id64Array {
 }
 
 /** @internal */
-export function getClassesByView(viewType: "2d" | "3d") {
-  return viewType === "2d"
+export function getClassesByPerspective(perspective: "2d" | "3d") {
+  return perspective === "2d"
     ? ({ categoryClass: CLASS_NAME_DrawingCategory, elementClass: CLASS_NAME_GeometricElement2d, modelClass: CLASS_NAME_GeometricModel2d } as const)
     : ({ categoryClass: CLASS_NAME_SpatialCategory, elementClass: CLASS_NAME_GeometricElement3d, modelClass: CLASS_NAME_GeometricModel3d } as const);
 }
