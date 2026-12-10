@@ -5,7 +5,8 @@
 
 import { firstValueFrom, forkJoin } from "rxjs";
 import { assert } from "@itwin/core-bentley";
-import { CLASS_NAME_SubCategory } from "../../../../shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../../shared/internal/ClassNameDefinitions.js";
+import { toObservable } from "../../../../shared/internal/Rxjs.js";
 import { getOrCreate, ParentElementsPath } from "../../../../shared/internal/Utils.js";
 import {
   createSearchResultsTree,
@@ -24,7 +25,7 @@ import type {
   SearchResultsTreeNodeChildren,
   SearchResultsTreeRootNode,
 } from "../../../../shared/internal/visibility/BaseSearchResultsTree.js";
-import type { CategoriesTreeIdsCache } from "../CategoriesTreeIdsCache.js";
+import type { CategoriesTreeIdsProvider } from "../CategoriesTreeIdsProvider.js";
 
 /** @internal */
 export interface CategoriesTreeSearchTargets {
@@ -47,12 +48,12 @@ export async function createCategoriesSearchResultsTree(props: {
   categoryClassName: EC.FullClassNameDotNotation;
   categoryElementClassName: EC.FullClassNameDotNotation;
   categoryModelClassName: EC.FullClassNameDotNotation;
-  idsCache: CategoriesTreeIdsCache;
+  idsProvider: CategoriesTreeIdsProvider;
 }): Promise<SearchResultsTree<CategoriesTreeSearchTargets>> {
-  const { imodelAccess, searchPaths, categoryClassName, categoryElementClassName, categoryModelClassName, idsCache } = props;
+  const { imodelAccess, searchPaths, categoryClassName, categoryElementClassName, categoryModelClassName, idsProvider } = props;
   return createSearchResultsTree({
     searchResultsNodesHandler: new CategoriesTreeSearchResultsNodesHandler({
-      idsCache,
+      idsProvider,
       imodelAccess,
       categoryClassName,
       categoryElementClassName,
@@ -126,11 +127,12 @@ interface InternalSearchTargets {
 
 interface ProcessedNodes {
   searchResultsElements: Map<ElementId, Omit<ElementNode, "children">>;
-  searchTargetCategories: Map<CategoryId, Omit<CategoryNode, "children">>;
+  // A category can be a search target under multiple parents, each with its own raw node.
+  searchTargetCategories: Map<RawCategoryNode, Omit<CategoryNode, "children">>;
 }
 
 interface CategoriesTreeSearchResultsNodesHandlerProps {
-  idsCache: CategoriesTreeIdsCache;
+  idsProvider: CategoriesTreeIdsProvider;
   imodelAccess: Pick<ECSchemaProvider, "classDerivesFrom">;
   categoryClassName: EC.FullClassNameDotNotation;
   categoryElementClassName: EC.FullClassNameDotNotation;
@@ -166,8 +168,8 @@ class CategoriesTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<
         ? { searchResultsElementsModels: new Map<ElementId, ModelId>(), subModels: new Set<Id64String>() }
         : await firstValueFrom(
             forkJoin({
-              searchResultsElementsModels: this.#props.idsCache.getFilteredElementsModels(rawElementsArray.map((element) => element.id)),
-              subModels: this.#props.idsCache.getAllSubModels(),
+              searchResultsElementsModels: this.#props.idsProvider.getFilteredElementsModels(rawElementsArray.map((element) => element.id)),
+              subModels: toObservable(this.#props.idsProvider.subModeledElements.getAllSubModeledElements()),
             }),
           );
     const getActualParentElementsPath =
@@ -196,7 +198,7 @@ class CategoriesTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<
         getActualParentElementsPath,
         searchResultsElementsModels,
       });
-      result.searchTargetCategories.set(categoryNode.id, {
+      result.searchTargetCategories.set(categoryNode, {
         ...categoryNode,
         modelId,
         parentElementsPath,
@@ -258,7 +260,7 @@ class CategoriesTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<
         this.addInternalTarget(internalSearchTargets, searchResultsNode);
         return;
       }
-      const categoryTargetNode = processedNodes.searchTargetCategories.get(node.id);
+      const categoryTargetNode = processedNodes.searchTargetCategories.get(searchResultsNode);
       assert(categoryTargetNode !== undefined);
       this.addInternalTarget(internalSearchTargets, categoryTargetNode);
       return;
@@ -430,7 +432,7 @@ class CategoriesTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<
   }
 
   public async getType(className: EC.FullClassNameDotNotation): Promise<RawNode["type"]> {
-    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAME_SubCategory)) {
+    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAMES.SubCategory)) {
       return "subCategory";
     }
     if (await this.#props.imodelAccess.classDerivesFrom(className, this.#props.categoryElementClassName)) {

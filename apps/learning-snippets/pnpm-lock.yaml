@@ -788,6 +788,9 @@ packages:
   '@itwin/presentation-shared@3.0.0':
     resolution: {integrity: sha512-XG/1y2/q2ch9dzs3dgFPsqEmMZ6G1EVIwrI1SqeDvjbbyIziIvW1lA0XJn1/4lB08hLM8vdO/7uee8lbHKk/LQ==}
 
+  '@itwin/presentation-tree-definitions@0.3.5':
+    resolution: {integrity: sha512-STg97Ku1zyJTWSLwN1QDN3B6kJJ0jtm5BGbb+4lPjks6IIFNOBaU8T4XY4Vhi26QS8uuR1KcHgX7vCaNFbrKnQ==}
+
   '@itwin/property-grid-react@file:../../packages/property-grid':
     resolution: {directory: ../../packages/property-grid, type: directory}
     peerDependencies:
@@ -4792,6 +4795,13 @@ snapshots:
       '@itwin/core-bentley': 5.15.2
       rxjs: 7.8.2
 
+  '@itwin/presentation-tree-definitions@0.3.5':
+    dependencies:
+      '@itwin/core-bentley': 5.15.2
+      '@itwin/presentation-hierarchies': 2.3.0
+      '@itwin/presentation-shared': 3.0.0
+      rxjs: 7.8.2
+
   '@itwin/property-grid-react@file:../../packages/property-grid(f0bf56397c419b65f01e6ba47e561d48)':
     dependencies:
       '@itwin/appui-abstract': 5.14.3(@itwin/core-bentley@5.14.3)
@@ -4848,6 +4858,7 @@ snapshots:
       '@itwin/presentation-hierarchies': 2.3.0
       '@itwin/presentation-hierarchies-react': 2.2.0(b7cfd6ac74a06770c430c9f7827f84e9)
       '@itwin/presentation-shared': 3.0.0
+      '@itwin/presentation-tree-definitions': 0.3.5
       '@itwin/unified-selection': 2.0.4
       '@mui/material': 9.5.0(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@mui/utils': 9.5.0(@types/react@18.3.31)(react@18.3.1)

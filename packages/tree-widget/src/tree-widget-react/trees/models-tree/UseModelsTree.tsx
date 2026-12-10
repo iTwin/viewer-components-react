@@ -4,7 +4,6 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { useCallback, useMemo } from "react";
-import { createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
 import modelSvg from "@stratakit/icons/model-cube.svg";
 import {
   EmptyTreeContent,
@@ -18,8 +17,9 @@ import {
 import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js";
 import { useCachedVisibility } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import { useGuid } from "../../shared/internal/hooks/UseGuid.js";
+import { createIModelAccess } from "../../shared/internal/hooks/UseIModelAccess.js";
 import { mergeWithDefaults, stableStringify } from "../../shared/internal/Utils.js";
-import { ModelsTreeIdsCache } from "./internal/ModelsTreeIdsCache.js";
+import { createModelsTreeIdsProvider } from "./internal/ModelsTreeIdsProvider.js";
 import { useSearchPaths } from "./internal/UseSearchPaths.js";
 import { ModelsTreeVisibilityHandler } from "./internal/visibility/ModelsTreeVisibilityHandler.js";
 import { createModelsSearchResultsTree } from "./internal/visibility/SearchResultsTree.js";
@@ -38,6 +38,7 @@ import type { ExtendedVisibilityTreeRendererProps } from "../../shared/component
 import type { CreateSearchResultsTreeProps, CreateTreeSpecificVisibilityHandlerProps } from "../../shared/internal/hooks/UseCachedVisibility.js";
 import type { SearchResultsTree } from "../../shared/internal/visibility/BaseSearchResultsTree.js";
 import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
+import type { ModelsTreeIdsProvider } from "./internal/ModelsTreeIdsProvider.js";
 import type { ModelsTreeSearchError, ModelsTreeSubTreeError } from "./internal/UseSearchPaths.js";
 import type { ModelsTreeVisibilityHandlerOverrides } from "./internal/visibility/ModelsTreeVisibilityHandler.js";
 import type { ModelsTreeSearchTargets } from "./internal/visibility/SearchResultsTree.js";
@@ -165,30 +166,30 @@ export function useModelsTree({
     [hierarchyConfigFingerprint],
   );
   const componentId = useGuid();
-  const idsCache = useModelsTreeIdsCache({
+  const idsProvider = useModelsTreeIdsProvider({
     imodel: activeView.iModel,
     hierarchyConfig: hierarchyConfiguration,
   });
 
-  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<ModelsTreeIdsCache, ModelsTreeSearchTargets>({
+  const { visibilityHandlerFactory, onSearchPathsChanged } = useCachedVisibility<ModelsTreeIdsProvider, ModelsTreeSearchTargets>({
     activeView,
     createSearchResultsTree,
     createTreeSpecificVisibilityHandler: useCallback(
       (treeProps) => createTreeSpecificVisibilityHandler({ ...treeProps, overrides: visibilityHandlerOverrides }),
       [visibilityHandlerOverrides],
     ),
-    idsCache,
+    idsProvider,
     componentId,
   });
 
   const onNodeExpanded = useCallback(() => {
-    void idsCache.preloadElementModelCategories();
-    void idsCache.preloadModeledElements();
-  }, [idsCache]);
+    void idsProvider.models.preloadData();
+    void idsProvider.subModeledElements.preloadData();
+  }, [idsProvider]);
 
   const getHierarchyDefinition = useCallback<VisibilityTreeProps["getHierarchyDefinition"]>(
-    ({ imodelAccess }) => new ModelsTreeDefinition({ imodelAccess, idsCache, hierarchyConfig: hierarchyConfiguration, componentId }),
-    [idsCache, hierarchyConfiguration, componentId],
+    ({ imodelAccess }) => new ModelsTreeDefinition({ imodelAccess, idsProvider, hierarchyConfig: hierarchyConfiguration, componentId }),
+    [idsProvider, hierarchyConfiguration, componentId],
   );
 
   const { getPaths, searchError, subTreeError } = useSearchPaths({
@@ -196,7 +197,7 @@ export function useModelsTree({
     searchText,
     searchLimit,
     getSearchPaths,
-    idsCache,
+    idsProvider,
     onSearchPathsChanged,
     onModelsFiltered,
     getSubTreePaths,
@@ -240,23 +241,23 @@ export function useModelsTree({
   };
 }
 
-async function createSearchResultsTree(props: CreateSearchResultsTreeProps<ModelsTreeIdsCache>): Promise<SearchResultsTree<ModelsTreeSearchTargets>> {
-  const { searchPaths, imodelAccess, idsCache } = props;
+async function createSearchResultsTree(props: CreateSearchResultsTreeProps<ModelsTreeIdsProvider>): Promise<SearchResultsTree<ModelsTreeSearchTargets>> {
+  const { searchPaths, imodelAccess, idsProvider } = props;
   return createModelsSearchResultsTree({
     imodelAccess,
     searchPaths,
-    idsCache,
+    idsProvider,
   });
 }
 
 function createTreeSpecificVisibilityHandler(
-  props: CreateTreeSpecificVisibilityHandlerProps<ModelsTreeIdsCache> & { overrides?: ModelsTreeVisibilityHandlerOverrides },
+  props: CreateTreeSpecificVisibilityHandlerProps<ModelsTreeIdsProvider> & { overrides?: ModelsTreeVisibilityHandlerOverrides },
 ) {
-  const { info, idsCache, overrideHandler, overrides, viewport } = props;
+  const { info, idsProvider, overrideHandler, overrides, viewport } = props;
   return new ModelsTreeVisibilityHandler({
     alwaysAndNeverDrawnElementInfo: info,
     overrideHandler,
-    idsCache,
+    idsProvider,
     viewport,
     overrides,
   });
@@ -308,35 +309,35 @@ function InstanceFocusError({ error }: { error: ModelsTreeSearchError }) {
   return <UnknownInstanceFocusError base={"modelsTree"} />;
 }
 
-function useModelsTreeIdsCache({
+function useModelsTreeIdsProvider({
   imodel,
   hierarchyConfig,
 }: {
   imodel: IModelConnection;
   hierarchyConfig: RequiredModelsTreeHierarchyConfiguration;
-}): ModelsTreeIdsCache {
-  const { getBaseIdsCache, getCache } = useSharedTreeContext();
-  const baseIdsCache = getBaseIdsCache({
-    type: "3d",
+}): ModelsTreeIdsProvider {
+  const { getSharedIdsProvider, getIdsProvider } = useSharedTreeContext();
+  const sharedIdsProvider = getSharedIdsProvider({
     elementClassName: hierarchyConfig.elements.baseClass,
     excludedElementClassNames: hierarchyConfig.elements.excludedClasses,
+    perspective: "3d",
     imodel,
   });
 
-  const modelsTreeIdsCache = getCache({
+  const modelsTreeIdsProvider = getIdsProvider({
     imodel,
-    createCache: () =>
-      new ModelsTreeIdsCache({
-        baseIdsCache,
+    createIdsProvider: () =>
+      createModelsTreeIdsProvider({
+        imodelAccess: createIModelAccess({ imodel, hierarchyLevelSizeLimit: "unbounded" }),
         hierarchyConfig,
-        queryExecutor: createECSqlQueryExecutor(imodel),
+        sharedIdsProvider,
       }),
-    cacheKey: `${hierarchyConfig.subjects.root}-${hierarchyConfig.models.withoutElements}-${hierarchyConfig.elements.baseClass}-${[
+    idsProviderKey: `${hierarchyConfig.subjects.root}-${hierarchyConfig.models.withoutElements}-${hierarchyConfig.elements.baseClass}-${[
       ...(hierarchyConfig.elements.excludedClasses ?? []),
     ]
       .sort()
-      .join(",")}-ModelsTreeIdsCache`,
+      .join(",")}-ModelsTreeIdsProvider`,
   });
 
-  return modelsTreeIdsCache;
+  return modelsTreeIdsProvider;
 }
