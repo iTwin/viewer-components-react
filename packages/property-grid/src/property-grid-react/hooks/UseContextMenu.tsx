@@ -252,7 +252,7 @@ export function useContextMenu({ dataProvider, imodel, contextMenuItems }: UseCo
           positionReference={contextMenu.positionReference}
           onVisibleChange={(visible) => !visible && close()}
         >
-          <></>
+          <span hidden />
         </DropdownMenu>
       </contextMenuContext.Provider>
     );
