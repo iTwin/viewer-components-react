@@ -1,5 +1,11 @@
 # Change Log - @itwin/property-grid-react
 
+## 2.1.3
+
+### Patch Changes
+
+- [#1910](https://github.com/iTwin/viewer-components-react/pull/1910): Fixed a crash when right-clicking a property on React 19.3.
+
 ## 2.1.2
 
 ### Patch Changes
