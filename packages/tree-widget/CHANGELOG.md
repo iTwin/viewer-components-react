@@ -1,5 +1,11 @@
 # Change Log - @itwin/tree-widget-react
 
+## 4.3.1
+
+### Patch Changes
+
+- [#1919](https://github.com/iTwin/viewer-components-react/pull/1919): Fixed the iModel content and External sources trees showing hidden classes having an expander for hidden children.
+
 ## 4.3.0
 
 ### Minor Changes
