@@ -3,7 +3,7 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   expandNode,
   getErrorDropdown,
@@ -37,13 +37,13 @@ test.describe("iModel content tree", () => {
     const plantDocumentModelNode = locateNode(treeWidget, "PlantDocumentModel");
     await expandNode(page, plantDocumentModelNode);
 
-    const pipeSupportNode = locateNode(treeWidget, "Drawing (4)");
-    await expandNode(page, pipeSupportNode);
+    const drawingNode = locateNode(treeWidget, "Drawing (4)");
+    await expandNode(page, drawingNode);
     // cspell:disable-next-line
-    const coolersNode = locateNode(treeWidget, "OPPID-04-COOLERS");
-    await expandNode(page, coolersNode);
-
-    await locateNode(treeWidget, "Border").waitFor();
+    const coolersNode = locateNode(treeWidget, "OPPID-04-COOLERS", 3);
+    await expect(coolersNode).toBeVisible();
+    // All the drawing's graphics are hidden, so it must be a leaf before an expansion is attempted.
+    await expect(coolersNode).not.toHaveAttribute("aria-expanded");
     await takeScreenshot(page, treeWidget);
   });
 
