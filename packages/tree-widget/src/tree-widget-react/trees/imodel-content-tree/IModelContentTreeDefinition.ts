@@ -274,13 +274,14 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     createFilterClauses,
   }: DefineInstanceNodeChildHierarchyLevelProps & { perspective: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
     const { categoryClass } = getClassesByPerspective(perspective);
-    const [childCategoryIds, categoryFilterClauses, categoryHiddenClasses, informationContentElementFilterClauses, [informationContent]] = await Promise.all([
-      this.#idsProvider.getModelCategoryIds(modelIds),
-      createFilterClauses({ filter: instanceFilter, contentClass: { fullName: categoryClass, alias: "this" } }),
-      ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: categoryClass }),
-      createFilterClauses({ filter: instanceFilter, contentClass: { fullName: CLASS_NAMES.InformationContentElement, alias: "this" } }),
-      getElementsSelectProps(this.#imodelAccess, CLASS_NAMES.InformationContentElement),
-    ]);
+    const [childCategoryIds, categoryFilterClauses, categoryHiddenClasses, informationContentElementFilterClauses, [informationContentQueryProps]] =
+      await Promise.all([
+        this.#idsProvider.getModelCategoryIds(modelIds),
+        createFilterClauses({ filter: instanceFilter, contentClass: { fullName: categoryClass, alias: "this" } }),
+        ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: categoryClass }),
+        createFilterClauses({ filter: instanceFilter, contentClass: { fullName: CLASS_NAMES.InformationContentElement, alias: "this" } }),
+        getElementsSelectProps(this.#imodelAccess, CLASS_NAMES.InformationContentElement),
+      ]);
 
     const defs = new Array<HierarchyNodesDefinition>();
     childCategoryIds.length &&
@@ -328,7 +329,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
                     className: CLASS_NAMES.InformationContentElement,
                   },
                 },
-                hasChildren: informationContent.selectProps.hasChildren,
+                hasChildren: informationContentQueryProps.selectProps.hasChildren,
                 grouping: {
                   byClass: true,
                 },
@@ -337,7 +338,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
             FROM ${informationContentElementFilterClauses.from} this
             JOIN IdSet(?) modelIdSet ON modelIdSet.id = this.Model.Id
             ${informationContentElementFilterClauses.joins}
-            ${createWhereClause({ conditions: [...informationContent.conditions, informationContentElementFilterClauses.where] })}
+            ${createWhereClause({ conditions: [...informationContentQueryProps.conditions, informationContentElementFilterClauses.where] })}
           `,
         bindings: [{ type: "idset", value: modelIds }],
       },
