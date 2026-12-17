@@ -10,13 +10,15 @@ import { createWhereClause, getClassesByPerspective } from "../../../shared/inte
 import type { EC, ECSchemaProvider } from "@itwin/presentation-shared";
 
 /**
- * Partition flag that promotes a model's contents to its parent subject.
+ * Creates the ECSQL condition for partitions that promote a model's contents to its parent subject.
  * @internal
  */
-export const isContentModel = `(
-  json_extract(p.JsonProperties, '$.PhysicalPartition.Model.Content') IS NOT NULL
-  OR json_extract(p.JsonProperties, '$.GraphicalPartition3d.Model.Content') IS NOT NULL
-)`;
+export function createContentModelCondition(props: { partitionAlias: string }) {
+  return `(
+    json_extract(${props.partitionAlias}.JsonProperties, '$.PhysicalPartition.Model.Content') IS NOT NULL
+    OR json_extract(${props.partitionAlias}.JsonProperties, '$.GraphicalPartition3d.Model.Content') IS NOT NULL
+  )`;
+}
 
 /**
  * Builds the ECSQL conditions used to load elements and decide whether a subject or

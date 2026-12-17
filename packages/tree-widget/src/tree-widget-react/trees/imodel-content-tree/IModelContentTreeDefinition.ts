@@ -8,7 +8,7 @@ import { createPredicateBasedHierarchyDefinition, ProcessedHierarchyNode } from 
 import { ECSql } from "@itwin/presentation-shared";
 import { CLASS_NAMES } from "../../shared/internal/ClassNameDefinitions.js";
 import { createIdsSelector, createWhereClause, getClassesByPerspective, parseIdsSelectorResult } from "../../shared/internal/Utils.js";
-import { createModelContentFilters, isContentModel } from "./internal/IModelContentTreeFilters.js";
+import { createContentModelCondition, createModelContentFilters } from "./internal/IModelContentTreeFilters.js";
 
 import type {
   DefineGenericNodeChildHierarchyLevelProps,
@@ -218,7 +218,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
               })}
             FROM (
               SELECT
-                CASE WHEN ${isContentModel} THEN 1 ELSE 0 END IsHidden,
+                CASE WHEN ${createContentModelCondition({ partitionAlias: "p" })} THEN 1 ELSE 0 END IsHidden,
                 m.ECInstanceId ECInstanceId,
                 m.ECClassId ECClassId
               FROM ${CLASS_NAMES.Model} m

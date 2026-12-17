@@ -8,7 +8,7 @@ import { ECSql } from "@itwin/presentation-shared";
 import { CLASS_NAMES } from "../../../shared/internal/ClassNameDefinitions.js";
 import { isBeSqliteInterruptError } from "../../../shared/internal/hooks/UseErrorState.js";
 import { createWhereClause, getOrCreate } from "../../../shared/internal/Utils.js";
-import { createModelContentFilters, isContentModel } from "./IModelContentTreeFilters.js";
+import { createContentModelCondition, createModelContentFilters } from "./IModelContentTreeFilters.js";
 
 import type { GuidString, Id64Array, Id64Set, Id64String } from "@itwin/core-bentley";
 import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies";
@@ -104,7 +104,7 @@ export class IModelContentTreeIdsProvider {
   private async getSubjectInfos() {
     this.#subjectInfos ??= (async () => {
       const { modelConditions, hasContent } = await createModelContentFilters(this.#imodelAccess);
-      const partitionConditions = [...modelConditions, `NOT ${isContentModel} OR ${hasContent}`];
+      const partitionConditions = [...modelConditions, `NOT ${createContentModelCondition({ partitionAlias: "p" })} OR ${hasContent}`];
       const [subjectInfos, targetPartitionSubjects] = await Promise.all([
         (async () => {
           const result = new Map<SubjectId, SubjectInfo>();
