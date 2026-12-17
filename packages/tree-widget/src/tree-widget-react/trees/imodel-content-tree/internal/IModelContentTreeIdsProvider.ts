@@ -4,12 +4,15 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { assert, Guid } from "@itwin/core-bentley";
+import { ECSql } from "@itwin/presentation-shared";
 import { CLASS_NAMES } from "../../../shared/internal/ClassNameDefinitions.js";
 import { isBeSqliteInterruptError } from "../../../shared/internal/hooks/UseErrorState.js";
 import { createWhereClause, getOrCreate } from "../../../shared/internal/Utils.js";
+import { createModelContentFilters, isContentModel } from "./IModelContentTreeFilters.js";
 
 import type { GuidString, Id64Array, Id64Set, Id64String } from "@itwin/core-bentley";
 import type { LimitingECSqlQueryExecutor } from "@itwin/presentation-hierarchies";
+import type { ECSchemaProvider } from "@itwin/presentation-shared";
 import type { ModelId, SubjectId } from "../../../shared/internal/Types.js";
 
 interface SubjectInfo {
@@ -28,17 +31,22 @@ export class IModelContentTreeIdsProvider {
   #subjectInfos: Promise<Map<SubjectId, SubjectInfo>> | undefined;
   #parentSubjectIds: Promise<Id64Array> | undefined; // the list should contain a subject id if its node should be shown as having children
   #modelInfos: Promise<Map<ModelId, ModelInfo>> | undefined;
-  #queryExecutor: LimitingECSqlQueryExecutor;
+  #imodelAccess: LimitingECSqlQueryExecutor & ECSchemaProvider;
   #componentId: GuidString;
   #componentName: string;
 
-  constructor(queryExecutor: LimitingECSqlQueryExecutor, componentId?: GuidString) {
-    this.#queryExecutor = queryExecutor;
+  constructor(imodelAccess: LimitingECSqlQueryExecutor & ECSchemaProvider, componentId?: GuidString) {
+    this.#imodelAccess = imodelAccess;
     this.#componentId = componentId ?? Guid.createValue();
     this.#componentName = "IModelContentTreeIdsProvider";
   }
 
-  private async *querySubjects(): AsyncIterableIterator<{ id: SubjectId; parentId?: SubjectId; targetPartitionId?: ModelId; hideInHierarchy: boolean }> {
+  private async *querySubjects(modelConditions: string[]): AsyncIterableIterator<{
+    id: SubjectId;
+    parentId?: SubjectId;
+    targetPartitionId?: ModelId;
+    hideInHierarchy: boolean;
+  }> {
     try {
       const subjectsQuery = `
         SELECT
@@ -47,7 +55,8 @@ export class IModelContentTreeIdsProvider {
           (
             SELECT m.ECInstanceId
             FROM ${CLASS_NAMES.Model} m
-            ${createWhereClause({ conditions: ["m.ECInstanceId = HexToId(json_extract(s.JsonProperties, '$.Subject.Model.TargetPartition'))", "NOT m.IsPrivate"] })}
+            JOIN ${CLASS_NAMES.InformationPartitionElement} p ON p.ECInstanceId = m.ModeledElement.Id
+            ${createWhereClause({ conditions: ["m.ECInstanceId = HexToId(json_extract(s.JsonProperties, '$.Subject.Model.TargetPartition'))", ...modelConditions] })}
           ) targetPartitionId,
           CASE
             WHEN (
@@ -58,7 +67,7 @@ export class IModelContentTreeIdsProvider {
           END hideInHierarchy
         FROM ${CLASS_NAMES.Subject} s
       `;
-      for await (const row of this.#queryExecutor.createQueryReader(
+      for await (const row of this.#imodelAccess.createQueryReader(
         { ecsql: subjectsQuery },
         { rowFormat: "ECSqlPropertyNames", limit: "unbounded", restartToken: `${this.#componentName}/${this.#componentId}/subjects` },
       )) {
@@ -71,15 +80,15 @@ export class IModelContentTreeIdsProvider {
     }
   }
 
-  private async *queryModels(): AsyncIterableIterator<{ id: ModelId; parentId: SubjectId }> {
+  private async *queryModels(modelConditions: string[]): AsyncIterableIterator<{ id: ModelId; parentId: SubjectId }> {
     try {
       const modelsQuery = `
         SELECT p.ECInstanceId id, p.Parent.Id parentId
         FROM ${CLASS_NAMES.InformationPartitionElement} p
         INNER JOIN ${CLASS_NAMES.Model} m ON m.ModeledElement.Id = p.ECInstanceId
-        WHERE NOT m.IsPrivate
+        ${createWhereClause({ conditions: modelConditions })}
       `;
-      for await (const row of this.#queryExecutor.createQueryReader(
+      for await (const row of this.#imodelAccess.createQueryReader(
         { ecsql: modelsQuery },
         { rowFormat: "ECSqlPropertyNames", limit: "unbounded", restartToken: `${this.#componentName}/${this.#componentId}/models` },
       )) {
@@ -94,10 +103,12 @@ export class IModelContentTreeIdsProvider {
 
   private async getSubjectInfos() {
     this.#subjectInfos ??= (async () => {
+      const { modelConditions, hasContent } = await createModelContentFilters(this.#imodelAccess);
+      const partitionConditions = [...modelConditions, `NOT ${isContentModel} OR ${hasContent}`];
       const [subjectInfos, targetPartitionSubjects] = await Promise.all([
         (async () => {
           const result = new Map<SubjectId, SubjectInfo>();
-          for await (const subject of this.querySubjects()) {
+          for await (const subject of this.querySubjects(partitionConditions)) {
             const subjectInfo: SubjectInfo = {
               parentSubjectId: subject.parentId,
               hideInHierarchy: subject.hideInHierarchy,
@@ -113,7 +124,7 @@ export class IModelContentTreeIdsProvider {
         })(),
         (async () => {
           const result = new Map<ModelId, Set<SubjectId>>();
-          for await (const model of this.queryModels()) {
+          for await (const model of this.queryModels(partitionConditions)) {
             const set = getOrCreate({ map: result, key: model.id, createFunc: () => new Set<SubjectId>() });
             set.add(model.parentId);
           }
@@ -142,20 +153,23 @@ export class IModelContentTreeIdsProvider {
     return this.#subjectInfos;
   }
 
-  /** Returns ECInstanceIDs of Subjects that either have direct Model or at least one child Subject with a Model. */
+  /** Returns IDs of subjects with a model or a visible child subject, including promoted children. */
   public async getParentSubjectIds(): Promise<Id64Array> {
     this.#parentSubjectIds ??= (async () => {
       const subjectInfos = await this.getSubjectInfos();
       const parentSubjectIds = new Set<SubjectId>();
       for (const [subjectId, subjectInfo] of subjectInfos) {
-        if (subjectInfo.childModelIds.size === 0 && subjectInfo.childSubjectIds.size === 0) {
+        if (subjectInfo.childModelIds.size) {
+          parentSubjectIds.add(subjectId);
+        } else if (subjectInfo.hideInHierarchy) {
           continue;
         }
-        parentSubjectIds.add(subjectId);
-        let currParentId = subjectInfo.parentSubjectId;
-        while (currParentId) {
-          parentSubjectIds.add(currParentId);
-          currParentId = subjectInfos.get(currParentId)?.parentSubjectId;
+        // A visible subject (or a promoted model) is a child of the first visible ancestor.
+        let parentId = subjectInfo.parentSubjectId;
+        while (parentId) {
+          parentSubjectIds.add(parentId);
+          const parent = subjectInfos.get(parentId);
+          parentId = parent?.hideInHierarchy ? parent.parentSubjectId : undefined;
         }
       }
       return [...parentSubjectIds];
@@ -220,19 +234,19 @@ export class IModelContentTreeIdsProvider {
 
   private async *queryModelCategories(): AsyncIterableIterator<{ modelId: Id64String; categoryId: Id64String }> {
     try {
-      const query = `
-        SELECT Model.Id modelId, Category.Id categoryId
-        FROM ${CLASS_NAMES.GeometricElement3d}
-        WHERE Parent.Id IS NULL
-        GROUP BY Model.Id, Category.Id
-        UNION ALL
-        SELECT Model.Id modelId, Category.Id categoryId
-        FROM ${CLASS_NAMES.GeometricElement2d}
-        WHERE Parent.Id IS NULL
-        GROUP BY Model.Id, Category.Id
-      `;
-      for await (const row of this.#queryExecutor.createQueryReader(
-        { ecsql: query },
+      const queries = await Promise.all(
+        [CLASS_NAMES.GeometricElement3d, CLASS_NAMES.GeometricElement2d].map(async (elementClass) => {
+          const filter = await ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: elementClass });
+          return `
+            SELECT e.Model.Id modelId, e.Category.Id categoryId
+            FROM ${elementClass} e
+            ${createWhereClause({ conditions: ["e.Parent.Id IS NULL", filter.createWhereClause("e")] })}
+            GROUP BY e.Model.Id, e.Category.Id
+          `;
+        }),
+      );
+      for await (const row of this.#imodelAccess.createQueryReader(
+        { ecsql: queries.join(" UNION ALL ") },
         { rowFormat: "ECSqlPropertyNames", limit: "unbounded", restartToken: `${this.#componentName}/${this.#componentId}/model-categories` },
       )) {
         yield { modelId: row.modelId, categoryId: row.categoryId };
