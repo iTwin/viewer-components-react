@@ -30,7 +30,7 @@ interface ExternalSourcesTreeDefinitionProps {
 /** @internal */
 export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
   #impl: HierarchyDefinition;
-  #queryExecutor: LimitingECSqlQueryExecutor;
+  #imodelAccess: ExternalSourcesTreeDefinitionProps["imodelAccess"];
   #isSupported?: Promise<boolean>;
   #labelsFactory: IInstanceLabelSelectClauseFactory;
   #componentId: GuidString;
@@ -58,7 +58,7 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
         ],
       },
     });
-    this.#queryExecutor = props.imodelAccess;
+    this.#imodelAccess = props.imodelAccess;
     this.#componentId = props.componentId ?? Guid.createValue();
     this.#componentName = "ExternalSourcesTreeDefinition";
   }
@@ -88,10 +88,7 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
     createSelectClause,
     createFilterClauses,
   }: DefineRootHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
-    const instanceFilterClauses = await createFilterClauses({
-      filter: instanceFilter,
-      contentClass: { fullName: "BisCore.ExternalSource", alias: "this" },
-    });
+    const clauses = await this.createExternalSourceClauses({ instanceFilter, createFilterClauses });
 
     // cspell:disable
     return [
@@ -113,13 +110,13 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
                   imageId: "icon-document",
                 },
                 autoExpand: true,
-                supportsFiltering: { selector: this.createExternalSourceSupportsFilteringSelector("this") },
+                supportsFiltering: clauses.supportsFiltering,
               })}
-            FROM ${instanceFilterClauses.from} this
-            ${instanceFilterClauses.joins}
+            FROM ${clauses.from} this
+            ${clauses.joins}
             JOIN BisCore.SynchronizationConfigSpecifiesRootSources scsrs ON scsrs.TargetECInstanceId = this.ECInstanceId
             LEFT JOIN BisCore.RepositoryLink rl ON rl.ECInstanceId = this.Repository.Id
-            ${createWhereClause({ conditions: [instanceFilterClauses.where] })}
+            ${clauses.where}
           `,
         },
       },
@@ -133,10 +130,7 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
     createSelectClause,
     createFilterClauses,
   }: DefineInstanceNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
-    const instanceFilterClauses = await createFilterClauses({
-      filter: instanceFilter,
-      contentClass: { fullName: "BisCore.ExternalSource", alias: "this" },
-    });
+    const clauses = await this.createExternalSourceClauses({ instanceFilter, createFilterClauses });
     // cspell:disable
     return [
       {
@@ -156,14 +150,14 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
                 extendedData: {
                   imageId: "icon-document",
                 },
-                supportsFiltering: { selector: this.createExternalSourceSupportsFilteringSelector("this") },
+                supportsFiltering: clauses.supportsFiltering,
               })}
-            FROM ${instanceFilterClauses.from} this
+            FROM ${clauses.from} this
             JOIN BisCore.ExternalSourceGroupGroupsSources esggs ON esggs.TargetECInstanceId = this.ECInstanceId
             JOIN IdSet(?) groupIdSet ON esggs.SourceECInstanceId = groupIdSet.id
             LEFT JOIN BisCore.RepositoryLink rl ON rl.ECInstanceId = this.Repository.Id
-            ${instanceFilterClauses.joins}
-            ${createWhereClause({ conditions: [instanceFilterClauses.where] })}
+            ${clauses.joins}
+            ${clauses.where}
           `,
           bindings: [{ type: "idset", value: groupIds }],
         },
@@ -178,10 +172,7 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
     createSelectClause,
     createFilterClauses,
   }: DefineInstanceNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
-    const instanceFilterClauses = await createFilterClauses({
-      filter: instanceFilter,
-      contentClass: { fullName: "BisCore.ExternalSource", alias: "this" },
-    });
+    const clauses = await this.createExternalSourceClauses({ instanceFilter, createFilterClauses });
     return [
       {
         fullClassName: "BisCore.ExternalSource",
@@ -200,14 +191,14 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
                 extendedData: {
                   imageId: "icon-document",
                 },
-                supportsFiltering: { selector: this.createExternalSourceSupportsFilteringSelector("this") },
+                supportsFiltering: clauses.supportsFiltering,
               })}
-            FROM ${instanceFilterClauses.from} this
+            FROM ${clauses.from} this
             JOIN BisCore.ExternalSourceAttachment esa ON esa.Attaches.Id = this.ECInstanceId
             JOIN IdSet(?) sourceIdSet ON sourceIdSet.id = esa.Parent.Id
             LEFT JOIN BisCore.RepositoryLink rl ON rl.ECInstanceId = this.Repository.Id
-            ${instanceFilterClauses.joins}
-            ${createWhereClause({ conditions: [instanceFilterClauses.where] })}
+            ${clauses.joins}
+            ${clauses.where}
           `,
           bindings: [{ type: "idset", value: sourceIds }],
         },
@@ -229,18 +220,35 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
     ];
   }
 
-  private createExternalSourceSupportsFilteringSelector(alias: string) {
-    return `
-      IFNULL((
-        SELECT 1
-        FROM (
-          SELECT 1 FROM BisCore.ExternalSourceGroupGroupsSources WHERE SourceECInstanceId = ${alias}.ECInstanceId
-          UNION ALL
-          SELECT 1 FROM BisCore.ExternalSourceAttachment WHERE Parent.Id = ${alias}.ECInstanceId
-        )
-        LIMIT 1
-      ), 0)
-    `;
+  private async createExternalSourceClauses({
+    instanceFilter,
+    createFilterClauses,
+  }: Pick<DefineHierarchyLevelProps, "instanceFilter" | "createFilterClauses">) {
+    const [clauses, hiddenClasses] = await Promise.all([
+      createFilterClauses({ filter: instanceFilter, contentClass: { fullName: "BisCore.ExternalSource", alias: "this" } }),
+      ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: "BisCore.ExternalSource" }),
+    ]);
+    const childCondition = hiddenClasses.createWhereClause("child");
+    return {
+      ...clauses,
+      where: createWhereClause({ conditions: [clauses.where, hiddenClasses.createWhereClause("this")] }),
+      supportsFiltering: {
+        selector: `
+          IFNULL((
+            SELECT 1 FROM (
+              SELECT 1 FROM BisCore.ExternalSourceGroupGroupsSources rel
+              JOIN BisCore.ExternalSource child ON child.ECInstanceId = rel.TargetECInstanceId
+              ${createWhereClause({ conditions: ["rel.SourceECInstanceId = this.ECInstanceId", childCondition] })}
+              UNION ALL
+              SELECT 1 FROM BisCore.ExternalSourceAttachment attachment
+              JOIN BisCore.ExternalSource child ON child.ECInstanceId = attachment.Attaches.Id
+              ${createWhereClause({ conditions: ["attachment.Parent.Id = this.ECInstanceId", childCondition] })}
+            )
+            LIMIT 1
+          ), 0)
+        `,
+      },
+    };
   }
 
   private async createElementsNodeChildrenQuery({
@@ -250,10 +258,10 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
     createFilterClauses,
   }: DefineGenericNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
     const sourceIds: string[] = parentNode.extendedData?.sourceIds;
-    const instanceFilterClauses = await createFilterClauses({
-      filter: instanceFilter,
-      contentClass: { fullName: CLASS_NAMES.GeometricElement, alias: "this" },
-    });
+    const [instanceFilterClauses, hiddenClasses] = await Promise.all([
+      createFilterClauses({ filter: instanceFilter, contentClass: { fullName: CLASS_NAMES.GeometricElement, alias: "this" } }),
+      ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: CLASS_NAMES.GeometricElement }),
+    ]);
     return [
       {
         fullClassName: CLASS_NAMES.GeometricElement,
@@ -279,7 +287,7 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
             JOIN BisCore.ExternalSourceAspect esa ON esa.Element.Id = this.ECInstanceId
             JOIN IdSet(?) sourceIdSet ON sourceIdSet.id = esa.Source.Id
             ${instanceFilterClauses.joins}
-            ${createWhereClause({ conditions: [instanceFilterClauses.where] })}
+            ${createWhereClause({ conditions: [instanceFilterClauses.where, hiddenClasses.createWhereClause("this")] })}
           `,
           bindings: [{ type: "idset", value: sourceIds }],
         },
@@ -323,7 +331,7 @@ export class ExternalSourcesTreeDefinition implements HierarchyDefinition {
       ${createWhereClause({ conditions: ["Name = 'BisCore'", "VersionMajor > 1 OR (VersionMajor = 1 AND VersionMinor > 12)"] })}
     `;
 
-    for await (const _row of this.#queryExecutor.createQueryReader(
+    for await (const _row of this.#imodelAccess.createQueryReader(
       { ecsql: query },
       { restartToken: `${this.#componentName}/${this.#componentId}/is-external-source-supported` },
     )) {

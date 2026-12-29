@@ -13,6 +13,7 @@ export const CLASS_NAMES = {
   ["DefinitionContainer"]: "BisCore.DefinitionContainer",
   ["DefinitionModel"]: "BisCore.DefinitionModel",
   ["Element"]: "BisCore.Element",
+  ["InformationContentElement"]: "BisCore.InformationContentElement",
   ["InformationPartitionElement"]: "BisCore.InformationPartitionElement",
   ["GeometricElement"]: "BisCore.GeometricElement",
   ["GeometricElement2d"]: "BisCore.GeometricElement2d",
