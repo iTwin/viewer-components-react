@@ -20,14 +20,18 @@ const FIRST_PAGE = { offset: 0, limit: 100 };
 
 vi.mock("@itwin/presentation-core-interop", async (importOriginal) => {
   const actual = await importOriginal<typeof interop>();
-  return { ...actual, createECSqlQueryExecutor: vi.fn(actual.createECSqlQueryExecutor) };
+  return {
+    ...actual,
+    createECSqlQueryExecutor: vi.fn(actual.createECSqlQueryExecutor),
+    // the stub iModel has no schemas, so treat all classes as unrelated
+    createECSchemaProvider: () => ({ classDerivesFrom: async () => false }) as unknown as ReturnType<typeof actual.createECSchemaProvider>,
+  };
 });
 vi.mock("@itwin/presentation-shared", async (importOriginal) => {
   const actual = await importOriginal<typeof shared>();
   return {
     ...actual,
     createBisInstanceLabelSelectClauseFactory: vi.fn(actual.createBisInstanceLabelSelectClauseFactory),
-    createCachingECClassHierarchyInspector: () => ({ classDerivesFrom: async () => false }),
   };
 });
 

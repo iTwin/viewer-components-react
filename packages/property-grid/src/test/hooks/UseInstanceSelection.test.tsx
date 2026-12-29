@@ -12,8 +12,7 @@ import { act, createResolvablePromise, renderHook, stubSelectionStorage, waitFor
 
 import type { IModelConnection } from "@itwin/core-frontend";
 import type { ECInstancesNodeKey, InstanceKey } from "@itwin/presentation-common";
-import type { EventArgs } from "@itwin/presentation-shared";
-import type { Selectable, SelectableInstanceKey } from "@itwin/unified-selection";
+import type { Selectable, SelectableInstanceKey, StorageSelectionChangeEventArgs } from "@itwin/unified-selection";
 
 describe("useInstanceSelection", () => {
   const imodel = {
@@ -56,10 +55,8 @@ describe("useInstanceSelection", () => {
     selectionStorage.getSelection.mockReset();
     selectionStorage.getSelection.mockReturnValue(Selectables.create(keys));
   }
-  function triggerSelectionChange(props?: Pick<Partial<EventArgs<typeof selectionStorage.selectionChangeEvent>>, "source">) {
-    selectionStorage.selectionChangeEvent.raiseEvent({ source: "TestSource", imodelKey: imodel.key, ...props } as EventArgs<
-      typeof selectionStorage.selectionChangeEvent
-    >);
+  function triggerSelectionChange(props?: Pick<Partial<StorageSelectionChangeEventArgs>, "source">) {
+    selectionStorage.selectionChangeEvent.raiseEvent({ source: "TestSource", imodelKey: imodel.key, ...props } as StorageSelectionChangeEventArgs);
   }
   function assertReplaceNotCalled() {
     expect(selectionStorage.replaceSelection).not.toHaveBeenCalled();

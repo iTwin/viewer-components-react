@@ -8,7 +8,6 @@ import { concatMap, defer, EMPTY, exhaustMap, from, map, shareReplay, Subject, s
 import { createECSchemaProvider, createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
 import {
   createBisInstanceLabelSelectClauseFactory,
-  createCachingECClassHierarchyInspector,
   createDefaultValueFormatter,
   ECSql,
   formatConcatenatedValue,
@@ -22,9 +21,15 @@ import { useTelemetryContext } from "./UseTelemetryContext.js";
 import type { Observable } from "rxjs";
 import type { Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
-import type { ECClassHierarchyInspector, ECSqlBinding, InstanceKey } from "@itwin/presentation-shared";
+import type { EC, ECSchemaProvider, ECSqlBinding, InstanceKey } from "@itwin/presentation-shared";
 
 const PAGE_SIZE = 100;
+
+/** Key of an instance whose class name isn't normalized yet, e.g. `BisCore:Element`. */
+interface InputInstanceKey {
+  className: string;
+  id: Id64String;
+}
 
 interface LabeledInstanceKey {
   instanceKey: InstanceKey;
@@ -44,7 +49,7 @@ interface UseInstanceLabelsResult {
 }
 
 /** Loads labels in sorted pages, with placeholders while a page is loading. @internal */
-export function useInstanceLabels({ imodel, instanceKeys }: { imodel: IModelConnection; instanceKeys: InstanceKey[] }): UseInstanceLabelsResult {
+export function useInstanceLabels({ imodel, instanceKeys }: { imodel: IModelConnection; instanceKeys: InputInstanceKey[] }): UseInstanceLabelsResult {
   const [rows, setRows] = useState<UseInstanceLabelsResult["rows"]>([]);
   const loadNextPage = useRef<(() => void) | undefined>(undefined);
   const { onPerformanceMeasured } = useTelemetryContext();
@@ -90,26 +95,25 @@ export function useInstanceLabels({ imodel, instanceKeys }: { imodel: IModelConn
 }
 
 function createLabelQueryServices(imodel: IModelConnection) {
-  const schemaProvider = createECSchemaProvider(imodel.schemaContext);
-  const classHierarchyInspector = createCachingECClassHierarchyInspector({ schemaProvider, cacheSize: 100 });
+  const schemaProvider = createECSchemaProvider(imodel);
   return {
     queryExecutor: createECSqlQueryExecutor(imodel),
-    labelSelectClauseFactory: createBisInstanceLabelSelectClauseFactory({ classHierarchyInspector }),
-    classHierarchyInspector,
+    labelSelectClauseFactory: createBisInstanceLabelSelectClauseFactory({ imodelAccess: schemaProvider }),
+    schemaProvider,
     valueFormatter: createDefaultValueFormatter(),
   };
 }
 
 function createSession(
-  { queryExecutor, labelSelectClauseFactory, classHierarchyInspector, valueFormatter }: ReturnType<typeof createLabelQueryServices>,
-  instanceKeys: InstanceKey[],
+  { queryExecutor, labelSelectClauseFactory, schemaProvider, valueFormatter }: ReturnType<typeof createLabelQueryServices>,
+  instanceKeys: InputInstanceKey[],
 ): InstanceLabelsSession {
   const loadRequests = new Subject<void>();
   const pages = defer(() => {
     let offset = 0;
     let hasMore = instanceKeys.length > 0;
     const preparedQuery = defer(async () => {
-      const idsByBaseClass = await groupInstanceIdsByCommonBase(classHierarchyInspector, instanceKeys);
+      const idsByBaseClass = await groupInstanceIdsByCommonBase(schemaProvider, instanceKeys);
       const groupSelects = await Promise.all(
         [...idsByBaseClass].map(async ([baseClass, ids]) => {
           const { schemaName, className } = parseFullClassName(baseClass);
@@ -168,13 +172,12 @@ function createSession(
   return { loadMore: () => loadRequests.next(), pages };
 }
 
-async function groupInstanceIdsByCommonBase(classHierarchyInspector: ECClassHierarchyInspector, instanceKeys: InstanceKey[]) {
-  const idsByBaseClass = new Map<string, Set<Id64String>>();
+async function groupInstanceIdsByCommonBase(schemaProvider: ECSchemaProvider, instanceKeys: InputInstanceKey[]) {
+  const idsByBaseClass = new Map<EC.FullClassNameDotNotation, Set<Id64String>>();
   for (const key of instanceKeys) {
     let className = normalizeFullClassName(key.className);
-    for (const baseClass of ["BisCore.Element", "BisCore.Model"]) {
-      const result = classHierarchyInspector.classDerivesFrom(className, baseClass);
-      if (result instanceof Promise ? await result : result) {
+    for (const baseClass of ["BisCore.Element", "BisCore.Model"] as const) {
+      if (await schemaProvider.classDerivesFrom(className, baseClass)) {
         className = baseClass;
         break;
       }

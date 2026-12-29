@@ -81,7 +81,7 @@ describe("useInstanceLabels", () => {
       withEditTxn(db, (txn) => ({ key: insertSubject({ txn, codeValue: "subject" }) })),
     );
     imodel = built.imodelConnection;
-    const reader = vi.spyOn(imodel, "createQueryReader");
+    const getPageQueryCount = spyOnPageQueries(imodel);
     const { result, rerender } = renderHook(useInstanceLabels, {
       initialProps: { imodel, instanceKeys: [{ ...built.key, className: "BisCore:Subject" }, built.key, built.key] },
       disableStrictMode: true,
@@ -90,11 +90,11 @@ describe("useInstanceLabels", () => {
     await waitFor(() => expect(result.current.rows).toEqual([{ instanceKey: built.key, label: "subject" }]));
     act(() => result.current.loadMore());
     expect(result.current.rows).toEqual([{ instanceKey: built.key, label: "subject" }]);
-    expect(reader).toHaveBeenCalledOnce();
+    expect(getPageQueryCount()).toBe(1);
     rerender({ imodel, instanceKeys: [] });
     act(() => result.current.loadMore());
     expect(result.current.rows).toEqual([]);
-    expect(reader).toHaveBeenCalledOnce();
+    expect(getPageQueryCount()).toBe(1);
   });
 
   it("loads globally sorted pages across 501 classes", async () => {
@@ -126,17 +126,17 @@ describe("useInstanceLabels", () => {
       });
     });
     imodel = built.imodelConnection;
-    const reader = vi.spyOn(imodel, "createQueryReader");
+    const getPageQueryCount = spyOnPageQueries(imodel);
     const sortedKeys = built.keys.toReversed();
     const { result } = renderHook(useInstanceLabels, { initialProps: { imodel, instanceKeys: built.keys }, disableStrictMode: true });
     const pageCount = Math.ceil(classCount / 100);
     for (let page = 1; page <= pageCount; ++page) {
       act(() => result.current.loadMore());
       await waitFor(() => expect(result.current.rows.map((row) => row?.instanceKey)).toEqual(sortedKeys.slice(0, page * 100)));
-      expect(reader).toHaveBeenCalledTimes(page);
+      expect(getPageQueryCount()).toBe(page);
     }
     act(() => result.current.loadMore());
-    expect(reader).toHaveBeenCalledTimes(pageCount);
+    expect(getPageQueryCount()).toBe(pageCount);
   });
 
   it("measures each completed page and ignores a selection superseded during preparation", async () => {
@@ -146,7 +146,7 @@ describe("useInstanceLabels", () => {
       })),
     );
     imodel = built.imodelConnection;
-    const reader = vi.spyOn(imodel, "createQueryReader");
+    const getPageQueryCount = spyOnPageQueries(imodel);
     const measured = vi.fn();
     const wrapper = ({ children }: PropsWithChildren) => <TelemetryContextProvider onPerformanceMeasured={measured}>{children}</TelemetryContextProvider>;
     const { result, rerender } = renderHook(useInstanceLabels, {
@@ -161,15 +161,15 @@ describe("useInstanceLabels", () => {
     const expectedRows = nextKeys.map((instanceKey, index) => ({ instanceKey, label: `subject-${String(index + 1).padStart(3, "0")}` }));
     await waitFor(() => expect(result.current.rows).toEqual(expectedRows.slice(0, 100)));
     expect(measured).toHaveBeenCalledExactlyOnceWith("elements-list-page-load", expect.any(Number));
-    expect(reader).toHaveBeenCalledOnce();
+    expect(getPageQueryCount()).toBe(1);
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.rows).toEqual(expectedRows));
     expect(measured).toHaveBeenCalledTimes(2);
     expect(measured).toHaveBeenLastCalledWith("elements-list-page-load", expect.any(Number));
-    expect(reader).toHaveBeenCalledTimes(2);
+    expect(getPageQueryCount()).toBe(2);
     act(() => result.current.loadMore());
     expect(measured).toHaveBeenCalledTimes(2);
-    expect(reader).toHaveBeenCalledTimes(2);
+    expect(getPageQueryCount()).toBe(2);
   });
 
   it("ignores overlapping loads and stops after exactly one full page", async () => {
@@ -180,7 +180,7 @@ describe("useInstanceLabels", () => {
     );
     imodel = built.imodelConnection;
     const keys = built.keys;
-    const reader = vi.spyOn(imodel, "createQueryReader");
+    const getPageQueryCount = spyOnPageQueries(imodel);
     const { result } = renderHook(useInstanceLabels, { initialProps: { imodel, instanceKeys: keys }, disableStrictMode: true });
     act(() => {
       result.current.loadMore();
@@ -189,9 +189,15 @@ describe("useInstanceLabels", () => {
     expect(result.current.rows).toEqual(new Array(100).fill(undefined));
     const expectedRows = keys.map((instanceKey, index) => ({ instanceKey, label: `subject-${String(index).padStart(3, "0")}` }));
     await waitFor(() => expect(result.current.rows).toEqual(expectedRows));
-    expect(reader).toHaveBeenCalledOnce();
+    expect(getPageQueryCount()).toBe(1);
     act(() => result.current.loadMore());
     expect(result.current.rows).toEqual(expectedRows);
-    expect(reader).toHaveBeenCalledOnce();
+    expect(getPageQueryCount()).toBe(1);
   });
 });
+
+/** Counts label page queries, ignoring other queries, e.g. those loading schemas. */
+function spyOnPageQueries(imodel: IModelConnection) {
+  const spy = vi.spyOn(imodel, "createQueryReader");
+  return () => spy.mock.calls.filter(([ecsql]) => ecsql.includes("ORDER BY LOWER(sortLabel)")).length;
+}

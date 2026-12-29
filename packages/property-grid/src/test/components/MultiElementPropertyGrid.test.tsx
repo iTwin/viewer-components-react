@@ -26,20 +26,23 @@ import type { IModelConnection } from "@itwin/core-frontend";
 import type { InstanceKey } from "@itwin/presentation-common";
 import type * as interop from "@itwin/presentation-core-interop";
 import type * as shared from "@itwin/presentation-shared";
-import type { SelectableInstanceKey } from "@itwin/unified-selection";
+import type { SelectableInstanceKey, StorageSelectionChangeEventArgs } from "@itwin/unified-selection";
 import type * as UseTelemetryContextModule from "../../property-grid-react/hooks/UseTelemetryContext.js";
 
 vi.mock("@itwin/presentation-core-interop", async (importOriginal) => {
   const actual = await importOriginal<typeof interop>();
-  return { ...actual, createECSqlQueryExecutor: vi.fn(actual.createECSqlQueryExecutor) };
+  return {
+    ...actual,
+    createECSqlQueryExecutor: vi.fn(actual.createECSqlQueryExecutor),
+    // the stub iModel has no schemas, so treat all classes as unrelated
+    createECSchemaProvider: () => ({ classDerivesFrom: async () => false }) as unknown as ReturnType<typeof actual.createECSchemaProvider>,
+  };
 });
 vi.mock("@itwin/presentation-shared", async (importOriginal) => {
   const actual = await importOriginal<typeof shared>();
   return {
     ...actual,
     createBisInstanceLabelSelectClauseFactory: vi.fn(actual.createBisInstanceLabelSelectClauseFactory),
-    // the stub iModel has no schemas, so treat all classes as unrelated
-    createCachingECClassHierarchyInspector: () => ({ classDerivesFrom: async () => false }),
   };
 });
 
@@ -70,7 +73,7 @@ describe("<MultiElementPropertyGrid />", () => {
     selectionStorage.getSelection.mockReturnValue(Selectables.create(keys));
   }
 
-  function triggerSelectionChange(props: Pick<Partial<shared.EventArgs<typeof selectionStorage.selectionChangeEvent>>, "source">) {
+  function triggerSelectionChange(props: Pick<Partial<StorageSelectionChangeEventArgs>, "source">) {
     selectionStorage.selectionChangeEvent.raiseEvent({
       imodelKey: imodel.key,
       iModelKey: imodel.key,
