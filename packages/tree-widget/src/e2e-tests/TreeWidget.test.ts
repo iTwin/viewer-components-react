@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { test } from "@playwright/test";
-import { initTreeWidgetTest, locateNode, selectTree, takeScreenshot } from "./utils.js";
+import { initTreeWidgetTest, locateNode, selectTree, takeScreenshot, waitForResolvedVisibility } from "./utils.js";
 
 import type { Locator } from "@playwright/test";
 
@@ -16,7 +16,7 @@ test.describe.skip("Widget", () => {
 
   test.beforeEach(async ({ page, baseURL }) => {
     treeWidget = await initTreeWidgetTest({ page, baseURL });
-    await locateNode(treeWidget, "ProcessPhysicalModel").getByRole("button", { name: "Determining visibility..." }).waitFor({ state: "detached" });
+    await waitForResolvedVisibility(locateNode(treeWidget, "ProcessPhysicalModel"));
   });
 
   test("tree selector", async ({ page }) => {

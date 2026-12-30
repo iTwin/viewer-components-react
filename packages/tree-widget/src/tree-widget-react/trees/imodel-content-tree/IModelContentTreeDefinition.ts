@@ -5,18 +5,10 @@
 
 import { IModel } from "@itwin/core-common";
 import { createPredicateBasedHierarchyDefinition, ProcessedHierarchyNode } from "@itwin/presentation-hierarchies";
-import {
-  CLASS_NAME_DrawingCategory,
-  CLASS_NAME_Element,
-  CLASS_NAME_GeometricModel2d,
-  CLASS_NAME_GeometricModel3d,
-  CLASS_NAME_InformationPartitionElement,
-  CLASS_NAME_ISubModeledElement,
-  CLASS_NAME_Model,
-  CLASS_NAME_SpatialCategory,
-  CLASS_NAME_Subject,
-} from "../../shared/internal/ClassNameDefinitions.js";
-import { createIdsSelector, createWhereClause, getClassesByView, parseIdsSelectorResult } from "../../shared/internal/Utils.js";
+import { ECSql } from "@itwin/presentation-shared";
+import { CLASS_NAMES } from "../../shared/internal/ClassNameDefinitions.js";
+import { createIdsSelector, createWhereClause, getClassesByPerspective, parseIdsSelectorResult } from "../../shared/internal/Utils.js";
+import { createContentModelCondition, createModelContentFilters } from "./internal/IModelContentTreeFilters.js";
 
 import type {
   DefineGenericNodeChildHierarchyLevelProps,
@@ -28,7 +20,7 @@ import type {
   NodePostProcessor,
 } from "@itwin/presentation-hierarchies";
 import type { EC, ECSchemaProvider } from "@itwin/presentation-shared";
-import type { IModelContentTreeIdsCache } from "./internal/IModelContentTreeIdsCache.js";
+import type { IModelContentTreeIdsProvider } from "./internal/IModelContentTreeIdsProvider.js";
 
 /**
  * Defines hierarchy configuration supported by `IModelContentTree`.
@@ -46,18 +38,20 @@ export const defaultHierarchyConfiguration: IModelContentTreeHierarchyConfigurat
 
 interface IModelContentTreeDefinitionProps {
   imodelAccess: ECSchemaProvider;
-  idsCache: IModelContentTreeIdsCache;
+  idsProvider: IModelContentTreeIdsProvider;
   hierarchyConfig: IModelContentTreeHierarchyConfiguration;
 }
 
 /** @internal */
 export class IModelContentTreeDefinition implements HierarchyDefinition {
   #impl: HierarchyDefinition;
-  #idsCache: IModelContentTreeIdsCache;
+  #imodelAccess: ECSchemaProvider;
+  #idsProvider: IModelContentTreeIdsProvider;
   #hierarchyConfig: IModelContentTreeHierarchyConfiguration;
 
   public constructor(props: IModelContentTreeDefinitionProps) {
-    this.#idsCache = props.idsCache;
+    this.#imodelAccess = props.imodelAccess;
+    this.#idsProvider = props.idsProvider;
     this.#hierarchyConfig = props.hierarchyConfig;
     this.#impl = createPredicateBasedHierarchyDefinition({
       imodelAccess: props.imodelAccess,
@@ -66,35 +60,35 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
           this.createSubjectChildrenQuery({ ...requestProps, parentNodeInstanceIds: this.#hierarchyConfig.hideRootSubject ? [IModel.rootSubjectId] : [] }),
         childNodes: [
           {
-            parentInstancesNodePredicate: CLASS_NAME_Subject,
+            parentInstancesNodePredicate: CLASS_NAMES.Subject,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) => this.createSubjectChildrenQuery(requestProps),
           },
           {
-            parentInstancesNodePredicate: CLASS_NAME_ISubModeledElement,
+            parentInstancesNodePredicate: CLASS_NAMES.ISubModeledElement,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) => this.createISubModeledElementChildrenQuery(requestProps),
           },
           {
-            parentInstancesNodePredicate: CLASS_NAME_GeometricModel3d,
+            parentInstancesNodePredicate: CLASS_NAMES.GeometricModel3d,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createGeometricModelChildrenQuery({ ...requestProps, viewType: "3d" }),
+              this.createGeometricModelChildrenQuery({ ...requestProps, perspective: "3d" }),
           },
           {
-            parentInstancesNodePredicate: CLASS_NAME_GeometricModel2d,
+            parentInstancesNodePredicate: CLASS_NAMES.GeometricModel2d,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createGeometricModelChildrenQuery({ ...requestProps, viewType: "2d" }),
+              this.createGeometricModelChildrenQuery({ ...requestProps, perspective: "2d" }),
           },
           {
-            parentInstancesNodePredicate: CLASS_NAME_SpatialCategory,
+            parentInstancesNodePredicate: CLASS_NAMES.SpatialCategory,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createCategoryChildrenQuery({ ...requestProps, viewType: "3d" }),
+              this.createCategoryChildrenQuery({ ...requestProps, perspective: "3d" }),
           },
           {
-            parentInstancesNodePredicate: CLASS_NAME_DrawingCategory,
+            parentInstancesNodePredicate: CLASS_NAMES.DrawingCategory,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) =>
-              this.createCategoryChildrenQuery({ ...requestProps, viewType: "2d" }),
+              this.createCategoryChildrenQuery({ ...requestProps, perspective: "2d" }),
           },
           {
-            parentInstancesNodePredicate: CLASS_NAME_Model,
+            parentInstancesNodePredicate: CLASS_NAMES.Model,
             onlyIfNotHandled: true,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) => this.createModelChildrenQuery(requestProps),
           },
@@ -111,7 +105,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
             definitions: async (requestProps: DefineGenericNodeChildHierarchyLevelProps) => this.createGroupInformationElementMemberElementsQuery(requestProps),
           },
           {
-            parentInstancesNodePredicate: CLASS_NAME_Element,
+            parentInstancesNodePredicate: CLASS_NAMES.Element,
             onlyIfNotHandled: true,
             definitions: async (requestProps: DefineInstanceNodeChildHierarchyLevelProps) => this.createElementChildrenQuery(requestProps),
           },
@@ -141,23 +135,24 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     DefineInstanceNodeChildHierarchyLevelProps,
     "parentNodeInstanceIds" | "instanceFilter" | "createSelectClause" | "createFilterClauses"
   >): Promise<HierarchyLevelDefinition> {
-    const [subjectFilterClauses, modelFilterClauses] = await Promise.all([
+    const [subjectFilterClauses, modelFilterClauses, subjectHiddenClasses] = await Promise.all([
       createFilterClauses({
         filter: instanceFilter,
-        contentClass: { fullName: CLASS_NAME_Subject, alias: "this" },
+        contentClass: { fullName: CLASS_NAMES.Subject, alias: "this" },
       }),
       createFilterClauses({
         filter: instanceFilter,
-        contentClass: { fullName: CLASS_NAME_Model, alias: "this" },
+        contentClass: { fullName: CLASS_NAMES.Model, alias: "this" },
       }),
+      ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: CLASS_NAMES.Subject }),
     ]);
     const [childSubjectIds, childModelIds] = parentSubjectIds.length
-      ? await Promise.all([this.#idsCache.getChildSubjectIds(parentSubjectIds), this.#idsCache.getChildSubjectModelIds(parentSubjectIds)])
+      ? await Promise.all([this.#idsProvider.getChildSubjectIds(parentSubjectIds), this.#idsProvider.getChildSubjectModelIds(parentSubjectIds)])
       : [[IModel.rootSubjectId], []];
     const defs = new Array<HierarchyNodesDefinition>();
     childSubjectIds.length &&
       defs.push({
-        fullClassName: CLASS_NAME_Subject,
+        fullClassName: CLASS_NAMES.Subject,
         query: {
           ecsql: `
             SELECT
@@ -167,7 +162,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
                 nodeLabel: {
                   of: {
                     classAlias: "this",
-                    className: CLASS_NAME_Subject,
+                    className: CLASS_NAMES.Subject,
                   },
                 },
                 hasChildren: {
@@ -191,17 +186,18 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
             FROM ${subjectFilterClauses.from} this
             JOIN IdSet(?) childSubjectIdSet ON childSubjectIdSet.id = this.ECInstanceId
             ${subjectFilterClauses.joins}
-            ${createWhereClause({ conditions: [subjectFilterClauses.where] })}
+            ${createWhereClause({ conditions: [subjectFilterClauses.where, subjectHiddenClasses.createWhereClause("this")] })}
           `,
           bindings: [
-            { type: "idset", value: await this.#idsCache.getParentSubjectIds() },
+            { type: "idset", value: await this.#idsProvider.getParentSubjectIds() },
             { type: "idset", value: childSubjectIds },
           ],
         },
       });
+    // The IDs provider already excludes private and metadata-hidden models on both partition paths.
     childModelIds.length &&
       defs.push({
-        fullClassName: CLASS_NAME_Model,
+        fullClassName: CLASS_NAMES.Model,
         query: {
           ecsql: `
             SELECT
@@ -211,7 +207,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
                 nodeLabel: {
                   of: {
                     classAlias: "partition",
-                    className: CLASS_NAME_InformationPartitionElement,
+                    className: CLASS_NAMES.InformationPartitionElement,
                   },
                 },
                 hideNodeInHierarchy: { selector: "model.IsHidden" },
@@ -222,21 +218,15 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
               })}
             FROM (
               SELECT
-                CASE
-                  WHEN (
-                    json_extract(p.JsonProperties, '$.PhysicalPartition.Model.Content') IS NOT NULL
-                    OR json_extract(p.JsonProperties, '$.GraphicalPartition3d.Model.Content') IS NOT NULL
-                  ) THEN 1
-                  ELSE 0
-                END IsHidden,
+                CASE WHEN ${createContentModelCondition({ partitionAlias: "p" })} THEN 1 ELSE 0 END IsHidden,
                 m.ECInstanceId ECInstanceId,
                 m.ECClassId ECClassId
-              FROM ${CLASS_NAME_Model} m
+              FROM ${CLASS_NAMES.Model} m
               JOIN IdSet(?) childModelIdSet ON childModelIdSet.id = m.ECInstanceId
-              JOIN ${CLASS_NAME_InformationPartitionElement} p ON p.ECInstanceId = m.ModeledElement.Id
+              JOIN ${CLASS_NAMES.InformationPartitionElement} p ON p.ECInstanceId = m.ModeledElement.Id
             ) model
             JOIN ${modelFilterClauses.from} this ON this.ECInstanceId = model.ECInstanceId
-            JOIN ${CLASS_NAME_InformationPartitionElement} [partition] ON [partition].ECInstanceId = this.ModeledElement.Id
+            JOIN ${CLASS_NAMES.InformationPartitionElement} [partition] ON [partition].ECInstanceId = this.ModeledElement.Id
             ${modelFilterClauses.joins}
 
             ${createWhereClause({ conditions: [modelFilterClauses.where && `model.IsHidden OR ${modelFilterClauses.where}`] })}
@@ -253,9 +243,10 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
   }: DefineInstanceNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
     // note: we do not apply hierarchy level filtering on this hierarchy level, because it's always
     // hidden - the filter will get applied on the child hierarchy levels
+    const hiddenClasses = await ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: CLASS_NAMES.Model });
     return [
       {
-        fullClassName: CLASS_NAME_Model,
+        fullClassName: CLASS_NAMES.Model,
         query: {
           ecsql: `
             SELECT
@@ -265,9 +256,9 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
                 nodeLabel: "", // doesn't matter - the node is always hidden
                 hideNodeInHierarchy: true,
               })}
-            FROM ${CLASS_NAME_Model} this
+            FROM ${CLASS_NAMES.Model} this
             JOIN IdSet(?) elementIdSet ON elementIdSet.id = this.ModeledElement.Id
-            WHERE NOT this.IsPrivate
+            ${createWhereClause({ conditions: ["NOT this.IsPrivate", hiddenClasses.createWhereClause("this")] })}
           `,
           bindings: [{ type: "idset", value: elementIds }],
         },
@@ -278,21 +269,19 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
   private async createGeometricModelChildrenQuery({
     parentNodeInstanceIds: modelIds,
     instanceFilter,
-    viewType,
+    perspective,
     createSelectClause,
     createFilterClauses,
-  }: DefineInstanceNodeChildHierarchyLevelProps & { viewType: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
-    const childCategoryIds = await this.#idsCache.getModelCategoryIds(modelIds);
-
-    const { categoryClass } = getClassesByView(viewType);
-    const categoryFilterClauses = await createFilterClauses({
-      filter: instanceFilter,
-      contentClass: { fullName: categoryClass, alias: "this" },
-    });
-    const informationContentElementFilterClauses = await createFilterClauses({
-      filter: instanceFilter,
-      contentClass: { fullName: "BisCore.InformationContentElement", alias: "this" },
-    });
+  }: DefineInstanceNodeChildHierarchyLevelProps & { perspective: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
+    const { categoryClass } = getClassesByPerspective(perspective);
+    const [childCategoryIds, categoryFilterClauses, categoryHiddenClasses, informationContentElementFilterClauses, [informationContentQueryProps]] =
+      await Promise.all([
+        this.#idsProvider.getModelCategoryIds(modelIds),
+        createFilterClauses({ filter: instanceFilter, contentClass: { fullName: categoryClass, alias: "this" } }),
+        ECSql.createHiddenClassesFilter({ schemaProvider: this.#imodelAccess, baseClassName: categoryClass }),
+        createFilterClauses({ filter: instanceFilter, contentClass: { fullName: CLASS_NAMES.InformationContentElement, alias: "this" } }),
+        getElementsSelectProps(this.#imodelAccess, CLASS_NAMES.InformationContentElement),
+      ]);
 
     const defs = new Array<HierarchyNodesDefinition>();
     childCategoryIds.length &&
@@ -321,13 +310,13 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
             FROM ${categoryFilterClauses.from} this
             JOIN IdSet(?) childCategoryIdSet ON childCategoryIdSet.id = this.ECInstanceId
             ${categoryFilterClauses.joins}
-            ${createWhereClause({ conditions: [categoryFilterClauses.where] })}
+            ${createWhereClause({ conditions: [categoryFilterClauses.where, categoryHiddenClasses.createWhereClause("this")] })}
           `,
           bindings: [{ type: "idset", value: childCategoryIds }],
         },
       });
     defs.push({
-      fullClassName: "BisCore.InformationContentElement",
+      fullClassName: CLASS_NAMES.InformationContentElement,
       query: {
         ecsql: `
             SELECT
@@ -337,10 +326,10 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
                 nodeLabel: {
                   of: {
                     classAlias: "this",
-                    className: "BisCore.InformationContentElement",
+                    className: CLASS_NAMES.InformationContentElement,
                   },
                 },
-                hasChildren: true,
+                hasChildren: informationContentQueryProps.selectProps.hasChildren,
                 grouping: {
                   byClass: true,
                 },
@@ -349,7 +338,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
             FROM ${informationContentElementFilterClauses.from} this
             JOIN IdSet(?) modelIdSet ON modelIdSet.id = this.Model.Id
             ${informationContentElementFilterClauses.joins}
-            ${createWhereClause({ conditions: [informationContentElementFilterClauses.where] })}
+            ${createWhereClause({ conditions: [...informationContentQueryProps.conditions, informationContentElementFilterClauses.where] })}
           `,
         bindings: [{ type: "idset", value: modelIds }],
       },
@@ -357,8 +346,10 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     return defs;
   }
 
-  private async createCategoryChildrenQuery(props: DefineInstanceNodeChildHierarchyLevelProps & { viewType: "2d" | "3d" }): Promise<HierarchyLevelDefinition> {
-    const { parentNodeInstanceIds: categoryIds, parentNode, instanceFilter, viewType, createSelectClause, createFilterClauses } = props;
+  private async createCategoryChildrenQuery(
+    props: DefineInstanceNodeChildHierarchyLevelProps & { perspective: "2d" | "3d" },
+  ): Promise<HierarchyLevelDefinition> {
+    const { parentNodeInstanceIds: categoryIds, parentNode, instanceFilter, perspective, createSelectClause, createFilterClauses } = props;
     const modelIds = parseIdsSelectorResult(parentNode.extendedData?.modelIds);
 
     // We only want to handle a category added as a child of `GeometricModel2d` or `GeometricModel3d`.
@@ -367,9 +358,10 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
       return this.createElementChildrenQuery(props);
     }
 
-    const { elementClass, modelClass } = getClassesByView(viewType);
+    const { elementClass } = getClassesByPerspective(perspective);
+    const elements = await getElementsSelectProps(this.#imodelAccess, elementClass);
     return Promise.all(
-      getElementsSelectProps({ modelClass, elementClass }).map(async ({ selectProps, whereClause }) => {
+      elements.map(async ({ selectProps, conditions }) => {
         const instanceFilterClauses = await createFilterClauses({
           filter: instanceFilter,
           contentClass: { fullName: elementClass, alias: "this" },
@@ -401,7 +393,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
               JOIN IdSet(?) categoryIdSet ON this.Category.Id = categoryIdSet.id
               JOIN IdSet(?) modelIdSet ON this.Model.Id = modelIdSet.id
               ${instanceFilterClauses.joins}
-              ${createWhereClause({ conditions: ["this.Parent.Id IS NULL", whereClause, instanceFilterClauses.where] })}
+              ${createWhereClause({ conditions: ["this.Parent.Id IS NULL", ...conditions, instanceFilterClauses.where] })}
             `,
             bindings: [
               { type: "idset", value: categoryIds },
@@ -419,8 +411,9 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     createSelectClause,
     createFilterClauses,
   }: DefineInstanceNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
+    const elements = await getElementsSelectProps(this.#imodelAccess);
     return Promise.all(
-      getElementsSelectProps().map(async ({ classFullName, whereClause, selectProps }) => {
+      elements.map(async ({ classFullName, conditions, selectProps }) => {
         const instanceFilterClauses = await createFilterClauses({
           filter: instanceFilter,
           contentClass: { fullName: classFullName, alias: "this" },
@@ -445,13 +438,13 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
                   extendedData: {
                     imageId: "icon-item",
                   },
-                  hasChildren: selectProps?.hasChildren,
-                  supportsFiltering: selectProps?.supportsFiltering,
+                  hasChildren: selectProps.hasChildren,
+                  supportsFiltering: selectProps.supportsFiltering,
                 })}
               FROM ${instanceFilterClauses.from} this
               JOIN IdSet(?) modelIdSet ON this.Model.Id = modelIdSet.id
               ${instanceFilterClauses.joins}
-              ${createWhereClause({ conditions: ["this.Parent.Id IS NULL", whereClause, instanceFilterClauses.where] })}
+              ${createWhereClause({ conditions: ["this.Parent.Id IS NULL", ...conditions, instanceFilterClauses.where] })}
             `,
             bindings: [{ type: "idset", value: modelIds }],
           },
@@ -502,8 +495,9 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     createFilterClauses,
   }: DefineGenericNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
     const groupIds: string[] = parentNode.extendedData?.groupIds;
+    const elements = await getElementsSelectProps(this.#imodelAccess);
     return Promise.all(
-      getElementsSelectProps().map(async ({ classFullName, whereClause, selectProps }) => {
+      elements.map(async ({ classFullName, conditions, selectProps }) => {
         const instanceFilterClauses = await createFilterClauses({
           filter: instanceFilter,
           contentClass: { fullName: classFullName, alias: "this" },
@@ -532,7 +526,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
               FROM ${instanceFilterClauses.from} this
               JOIN IdSet(?) groupIdSet ON this.Parent.Id = groupIdSet.id
               ${instanceFilterClauses.joins}
-              ${createWhereClause({ conditions: [whereClause, instanceFilterClauses.where] })}
+              ${createWhereClause({ conditions: [...conditions, instanceFilterClauses.where] })}
             `,
             bindings: [{ type: "idset", value: groupIds }],
           },
@@ -548,8 +542,9 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     createFilterClauses,
   }: DefineGenericNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
     const groupIds: string[] = parentNode.extendedData?.groupIds;
+    const elements = await getElementsSelectProps(this.#imodelAccess);
     return Promise.all(
-      getElementsSelectProps().map(async ({ classFullName, whereClause, selectProps }) => {
+      elements.map(async ({ classFullName, conditions, selectProps }) => {
         const instanceFilterClauses = await createFilterClauses({
           filter: instanceFilter,
           contentClass: { fullName: classFullName, alias: "this" },
@@ -579,7 +574,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
               JOIN BisCore.ElementGroupsMembers egm ON egm.TargetECInstanceId = this.ECInstanceId
               JOIN IdSet(?) groupIdSet ON egm.SourceECInstanceId = groupIdSet.id
               ${instanceFilterClauses.joins}
-              ${createWhereClause({ conditions: [whereClause, instanceFilterClauses.where] })}
+              ${createWhereClause({ conditions: [...conditions, instanceFilterClauses.where] })}
             `,
             bindings: [{ type: "idset", value: groupIds }],
           },
@@ -594,8 +589,9 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
     createSelectClause,
     createFilterClauses,
   }: DefineInstanceNodeChildHierarchyLevelProps): Promise<HierarchyLevelDefinition> {
+    const elements = await getElementsSelectProps(this.#imodelAccess);
     return Promise.all(
-      getElementsSelectProps().map(async ({ classFullName, whereClause, selectProps }) => {
+      elements.map(async ({ classFullName, conditions, selectProps }) => {
         const instanceFilterClauses = await createFilterClauses({
           filter: instanceFilter,
           contentClass: { fullName: classFullName, alias: "this" },
@@ -625,7 +621,7 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
               JOIN BisCore.Element p ON p.ECInstanceId = this.Parent.Id
               JOIN IdSet(?) elementIdSet ON p.ECInstanceId = elementIdSet.id
               ${instanceFilterClauses.joins}
-              ${createWhereClause({ conditions: [whereClause, instanceFilterClauses.where] })}
+              ${createWhereClause({ conditions: [...conditions, instanceFilterClauses.where] })}
             `,
             bindings: [{ type: "idset", value: elementIds }],
           },
@@ -635,59 +631,66 @@ export class IModelContentTreeDefinition implements HierarchyDefinition {
   }
 }
 
-function getElementsSelectProps(props?: {
-  modelClass?: EC.FullClassNameDotNotation;
-  elementClass?: "BisCore.GeometricElement3d" | "BisCore.GeometricElement2d";
-}) {
-  const modelClassFullName: EC.FullClassNameDotNotation = props?.modelClass ?? CLASS_NAME_Model;
-  const elementClassFullName: EC.FullClassNameDotNotation = props?.elementClass ?? CLASS_NAME_Element;
+type ModelContentFilters = Awaited<ReturnType<typeof createModelContentFilters>>;
+
+async function getElementsSelectProps(schemaProvider: ECSchemaProvider, elementClass: keyof ModelContentFilters["filters"] = CLASS_NAMES.Element) {
+  const contentFilters = await createModelContentFilters(schemaProvider);
+  const elementClassFullName: EC.FullClassNameDotNotation = elementClass;
+  const hiddenClasses = contentFilters.filters[elementClass].createWhereClause("this");
+  const selectGroupsSeparately = elementClass === CLASS_NAMES.Element;
+  const hasChildren = { selector: getElementHasChildrenSelector(contentFilters) };
   const result = [
     {
       classFullName: elementClassFullName,
-      whereClause: "this.ECClassId IS NOT (BisCore.GroupInformationElement)",
+      conditions: [hiddenClasses, selectGroupsSeparately && "this.ECClassId IS NOT (BisCore.GroupInformationElement)"],
       selectProps: {
-        hasChildren: {
-          selector: `
-          IFNULL((
-            SELECT 1
-            FROM (
-              SELECT Parent.Id ParentId FROM ${elementClassFullName}
-              UNION ALL
-              SELECT sm.ModeledElement.Id ParentId FROM ${modelClassFullName} sm WHERE EXISTS (SELECT 1 FROM ${elementClassFullName} WHERE Model.Id = sm.ECInstanceId)
-            )
-            WHERE ParentId = this.ECInstanceId
-            LIMIT 1
-          ), 0)
-        `,
-        },
+        hasChildren,
         supportsFiltering: true,
       },
     },
   ];
 
-  if (!props?.elementClass) {
+  if (selectGroupsSeparately) {
     result.push({
       classFullName: "BisCore.GroupInformationElement",
-      whereClause: "",
+      conditions: [hiddenClasses],
       selectProps: {
-        hasChildren: {
-          selector: `
-            IFNULL((
-              SELECT 1
-              FROM (
-                SELECT Parent.Id ParentId FROM ${CLASS_NAME_Element}
-                UNION ALL
-                SELECT SourceECInstanceId ParentId FROM BisCore.ElementGroupsMembers
-              )
-              WHERE ParentId = this.ECInstanceId
-              LIMIT 1
-            ), 0)
-          `,
-        },
+        hasChildren,
         supportsFiltering: false,
       },
     });
   }
 
   return result;
+}
+
+/**
+ * Builds the ECSQL expression for `hasChildren` so the tree shows an expander only when
+ * expanding the element would reveal visible content. Regular elements expose direct
+ * children, while sub-modeled elements expose their model's contents instead.
+ * Groups expose direct children and members even when they also have a sub-model.
+ */
+function getElementHasChildrenSelector({ filters, modelConditions, hasContent }: ModelContentFilters) {
+  // Nested elements and group members always use Element, even below a geometric root.
+  const childCondition = filters[CLASS_NAMES.Element].createWhereClause("child");
+  const children = `
+    SELECT 1 FROM ${CLASS_NAMES.Element} child
+    ${createWhereClause({ conditions: ["child.Parent.Id = this.ECInstanceId", childCondition] })}
+  `;
+  const members = `
+    SELECT 1 FROM BisCore.ElementGroupsMembers rel
+    JOIN ${CLASS_NAMES.Element} child ON child.ECInstanceId = rel.TargetECInstanceId
+    ${createWhereClause({ conditions: ["rel.SourceECInstanceId = this.ECInstanceId", childCondition] })}
+  `;
+  const subModelContent = `
+    SELECT 1 FROM ${CLASS_NAMES.Model} m
+    ${createWhereClause({ conditions: ["m.ModeledElement.Id = this.ECInstanceId", ...modelConditions, hasContent] })}
+  `;
+  const isGroup = "this.ECClassId IS (BisCore.GroupInformationElement)";
+  return `CASE
+    WHEN this.ECClassId IS (${CLASS_NAMES.ISubModeledElement}) AND EXISTS (${subModelContent}) THEN 1
+    WHEN ${isGroup} AND EXISTS (${members}) THEN 1
+    WHEN (${isGroup} OR this.ECClassId IS NOT (${CLASS_NAMES.ISubModeledElement})) AND EXISTS (${children}) THEN 1
+    ELSE 0
+  END`;
 }

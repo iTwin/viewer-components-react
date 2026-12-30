@@ -5,7 +5,7 @@
 
 import { firstValueFrom } from "rxjs";
 import { assert } from "@itwin/core-bentley";
-import { CLASS_NAME_Classification, CLASS_NAME_ClassificationTable } from "../../../../shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../../shared/internal/ClassNameDefinitions.js";
 import { ParentElementsPath } from "../../../../shared/internal/Utils.js";
 import {
   createSearchResultsTree,
@@ -23,7 +23,7 @@ import type {
   SearchResultsTreeNodeChildren,
   SearchResultsTreeRootNode,
 } from "../../../../shared/internal/visibility/BaseSearchResultsTree.js";
-import type { ClassificationsTreeIdsCache } from "../ClassificationsTreeIdsCache.js";
+import type { ClassificationsTreeIdsProvider } from "../ClassificationsTreeIdsProvider.js";
 
 /** @internal */
 export interface ClassificationsTreeSearchTargets {
@@ -42,11 +42,11 @@ export interface ClassificationsTreeSearchTargets {
 export async function createClassificationsSearchResultsTree(props: {
   imodelAccess: Pick<ECSchemaProvider, "classDerivesFrom">;
   searchPaths: HierarchySearchTree[];
-  idsCache: ClassificationsTreeIdsCache;
+  idsProvider: ClassificationsTreeIdsProvider;
 }): Promise<SearchResultsTree<ClassificationsTreeSearchTargets>> {
-  const { imodelAccess, searchPaths, idsCache } = props;
+  const { imodelAccess, searchPaths, idsProvider } = props;
   return createSearchResultsTree({
-    searchResultsNodesHandler: new ClassificationsTreeSearchResultsNodesHandler({ idsCache, imodelAccess }),
+    searchResultsNodesHandler: new ClassificationsTreeSearchResultsNodesHandler({ idsProvider, imodelAccess }),
     searchPaths,
   });
 }
@@ -96,7 +96,7 @@ interface ProcessedNodes {
 }
 
 interface ClassificationsTreeSearchResultsNodesHandlerProps {
-  idsCache: ClassificationsTreeIdsCache;
+  idsProvider: ClassificationsTreeIdsProvider;
   imodelAccess: Pick<ECSchemaProvider, "classDerivesFrom">;
 }
 
@@ -119,7 +119,7 @@ class ClassificationsTreeSearchResultsNodesHandler extends SearchResultsNodesHan
     }
 
     const searchResultsElementsData = await firstValueFrom(
-      this.#props.idsCache.getFilteredElementsData({
+      this.#props.idsProvider.getFilteredElementsData({
         elementIds: rawElementsArray.map((element) => element.id),
       }),
     );
@@ -252,10 +252,10 @@ class ClassificationsTreeSearchResultsNodesHandler extends SearchResultsNodesHan
   }
 
   public async getType(className: EC.FullClassNameDotNotation): Promise<RawNode["type"]> {
-    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAME_ClassificationTable)) {
+    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAMES.ClassificationTable)) {
       return "classificationTable";
     }
-    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAME_Classification)) {
+    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAMES.Classification)) {
       return "classification";
     }
     return "element";

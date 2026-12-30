@@ -6,9 +6,9 @@
 import { Id64 } from "@itwin/core-bentley";
 import { getOrCreate } from "./Utils.js";
 
-import type { BeEvent, Id64Arg, Id64String } from "@itwin/core-bentley";
+import type { BeEvent, Id64String } from "@itwin/core-bentley";
 import type { IModelConnection } from "@itwin/core-frontend";
-import type { PerModelCategoryOverride, TreeWidgetViewport } from "../TreeWidgetViewport.js";
+import type { PerModelCategoryOverride, ReadonlyId64Arg, TreeWidgetViewport } from "../TreeWidgetViewport.js";
 import type { CategoryId, ElementId, ModelId, SubCategoryId } from "./Types.js";
 
 /**
@@ -28,8 +28,8 @@ export class BufferingViewport implements TreeWidgetViewport {
   #changedPerModelCategoryOverrides = new Map<ModelId, Map<CategoryId, PerModelCategoryOverride>>();
   #clearedPerModelCategoryOverrides: Set<ModelId> | "all" | undefined;
   #isExclusive: boolean | undefined;
-  #neverDrawn: Set<ElementId> | undefined | "cleared";
-  #alwaysDrawn: Set<ElementId> | undefined | "cleared";
+  #neverDrawn: ReadonlySet<ElementId> | undefined | "cleared";
+  #alwaysDrawn: ReadonlySet<ElementId> | undefined | "cleared";
 
   #onCommitCallbacks: Array<() => void> = [];
 
@@ -137,14 +137,14 @@ export class BufferingViewport implements TreeWidgetViewport {
 
   // --- Write methods ---
 
-  public changeModelDisplay(props: { modelIds: Id64Arg; display: boolean }): void {
+  public changeModelDisplay(props: { modelIds: ReadonlyId64Arg; display: boolean }): void {
     for (const id of Id64.iterable(props.modelIds)) {
       this.#changedModelDisplay.set(id, props.display);
     }
     this.#onCommitCallbacks.push(() => this.#realViewport.changeModelDisplay(props));
   }
 
-  public changeCategoryDisplay(props: { categoryIds: Id64Arg; display: boolean; enableAllSubCategories?: boolean }): void {
+  public changeCategoryDisplay(props: { categoryIds: ReadonlyId64Arg; display: boolean; enableAllSubCategories?: boolean }): void {
     for (const id of Id64.iterable(props.categoryIds)) {
       this.#changedCategoryDisplay.set(id, props.display);
     }
@@ -156,7 +156,7 @@ export class BufferingViewport implements TreeWidgetViewport {
     this.#onCommitCallbacks.push(() => this.#realViewport.changeSubCategoryDisplay(props));
   }
 
-  public setPerModelCategoryOverride(props: { modelIds: Id64Arg; categoryIds: Id64Arg; override: PerModelCategoryOverride }): void {
+  public setPerModelCategoryOverride(props: { modelIds: ReadonlyId64Arg; categoryIds: ReadonlyId64Arg; override: PerModelCategoryOverride }): void {
     for (const modelId of Id64.iterable(props.modelIds)) {
       const modelEntry = getOrCreate({ map: this.#changedPerModelCategoryOverrides, key: modelId, createFunc: () => new Map() });
       for (const categoryId of Id64.iterable(props.categoryIds)) {
@@ -166,7 +166,7 @@ export class BufferingViewport implements TreeWidgetViewport {
     this.#onCommitCallbacks.push(() => this.#realViewport.setPerModelCategoryOverride(props));
   }
 
-  public clearPerModelCategoryOverrides(props?: { modelIds?: Id64Arg }): void {
+  public clearPerModelCategoryOverrides(props?: { modelIds?: ReadonlyId64Arg }): void {
     if (props?.modelIds) {
       const clearPerModelCategoryOverridesSet = this.#getClearPerModelCategoryOverridesSet();
       for (const modelId of Id64.iterable(props.modelIds)) {
@@ -199,7 +199,7 @@ export class BufferingViewport implements TreeWidgetViewport {
     return this.#clearedPerModelCategoryOverrides;
   }
 
-  public setNeverDrawn(props: { elementIds: Set<Id64String> }): void {
+  public setNeverDrawn(props: { elementIds: ReadonlySet<Id64String> }): void {
     this.#neverDrawn = props.elementIds;
     this.#onCommitCallbacks.push(() => this.#realViewport.setNeverDrawn(props));
   }
@@ -209,7 +209,7 @@ export class BufferingViewport implements TreeWidgetViewport {
     this.#onCommitCallbacks.push(() => this.#realViewport.clearNeverDrawn());
   }
 
-  public setAlwaysDrawn(props: { elementIds: Set<Id64String>; exclusive?: boolean }): void {
+  public setAlwaysDrawn(props: { elementIds: ReadonlySet<Id64String>; exclusive?: boolean }): void {
     this.#isExclusive = !!props.exclusive;
     this.#alwaysDrawn = props.elementIds;
     this.#onCommitCallbacks.push(() => this.#realViewport.setAlwaysDrawn(props));

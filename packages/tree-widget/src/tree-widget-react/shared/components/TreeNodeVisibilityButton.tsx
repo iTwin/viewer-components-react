@@ -5,8 +5,9 @@
 
 import "./TreeNodeVisibilityButton.css";
 
-import { createContext, memo, useContext, useMemo } from "react";
+import { createContext, memo, useContext, useId, useMemo } from "react";
 import { TreeActionBase } from "@itwin/presentation-hierarchies-react/stratakit";
+import visibilityDisabledSvg from "@stratakit/icons/visibility-disabled.svg";
 import visibilityHideSvg from "@stratakit/icons/visibility-hide.svg";
 import visibilityPartialSvg from "@stratakit/icons/visibility-partial.svg";
 import visibilityShowSvg from "@stratakit/icons/visibility-show.svg";
@@ -44,10 +45,24 @@ export const VisibilityAction = memo(function VisibilityActionComponent({ node, 
   const context = useVisibilityContext();
   const state = context?.getVisibilityButtonState(node);
   const translate = useTranslation();
+  // separate keys remount the action once loaded: StrataKit `Icon` doesn't update when its `href` changes to a not yet loaded icon
+  const loadingKey = useId();
+  const loadedKey = useId();
 
-  if (!context || !state || ("isDisabled" in state && state.isDisabled) || "isLoading" in state) {
+  if (
+    !context ||
+    !state ||
+    ("isDisabled" in state && state.isDisabled) ||
+    ("isLoading" in state && (actionAttributes.variant !== "inline" || actionAttributes.hide))
+  ) {
     return (
       <TreeActionBase {...actionAttributes} label={translate("visibilityTooltips.status.disabled")} visible={false} icon={visibilityShowSvg} hide={true} />
+    );
+  }
+
+  if ("isLoading" in state) {
+    return (
+      <TreeActionBase key={loadingKey} {...actionAttributes} label={createTooltip("determining", translate)} icon={visibilityDisabledSvg} disabled={true} />
     );
   }
 
@@ -64,6 +79,7 @@ export const VisibilityAction = memo(function VisibilityActionComponent({ node, 
 
   return (
     <TreeActionBase
+      key={loadedKey}
       {...actionAttributes}
       label={state.tooltip ?? createTooltip(state.state, translate)}
       onClick={() => context.onVisibilityButtonClick(node, state.state)}

@@ -3,12 +3,29 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { bufferCount, concatAll, concatMap, defaultIfEmpty, delay, from, last, mergeMap, Observable, of, scan, takeWhile } from "rxjs";
+import { bufferCount, concatAll, concatMap, defaultIfEmpty, delay, firstValueFrom, from, last, mergeMap, Observable, of, scan, takeWhile } from "rxjs";
 import { Id64 } from "@itwin/core-bentley";
 import { getOptimalBatchSize } from "./Utils.js";
 
 import type { ObservableInput, OperatorFunction, Subscription } from "rxjs";
 import type { Id64Arg, Id64String } from "@itwin/core-bentley";
+import type { Subscribable } from "@itwin/presentation-shared";
+
+/**
+ * Converts a `Subscribable` into an RxJS `Observable`.
+ * @internal
+ */
+export function toObservable<T>(source: Subscribable<T>): Observable<T> {
+  return source instanceof Observable ? source : new Observable<T>((subscriber) => source.subscribe(subscriber));
+}
+
+/**
+ * Same as RxJS `firstValueFrom`, but also accepts a `Subscribable`.
+ * @internal
+ */
+export async function getFirstValue<T>(source: Subscribable<T>): Promise<T> {
+  return firstValueFrom(toObservable(source));
+}
 
 /**
  * Applies reduce function and "returns" early if the predicate returns `false` for the accumulator.
@@ -25,12 +42,13 @@ export function reduceWhile<TValue, TAccumulator>(
 }
 
 /**
- * Same as `firstValueFrom` except it won't throw if the observable emits no values.
+ * Same as `getFirstValue` except it won't throw if the source emits no values.
  * @internal
  */
-export async function toVoidPromise(obs: Observable<any>): Promise<void> {
+export async function toVoidPromise(source: Subscribable<unknown>): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    obs.subscribe({
+    source.subscribe({
+      next: () => {},
       complete: () => resolve(),
       error: reject,
     });
@@ -38,13 +56,13 @@ export async function toVoidPromise(obs: Observable<any>): Promise<void> {
 }
 
 /**
- * Returns observable results in an array
+ * Returns all values emitted by the given source in an array.
  * @internal
  */
-export async function collect<T>(obs: ObservableInput<T>): Promise<T[]> {
+export async function collect<T>(source: ObservableInput<T> | Subscribable<T>): Promise<T[]> {
   return new Promise((resolve, reject) => {
     const arr = new Array<T>();
-    from(obs).subscribe({
+    (isSubscribable(source) ? toObservable(source) : from(source)).subscribe({
       next(item: T) {
         arr.push(item);
       },
@@ -166,4 +184,8 @@ export function fromWithRelease(props: {
     return source.obs;
   }
   return source.obs.pipe(releaseMainThreadOnItemsCount(props.releaseOnCount));
+}
+
+function isSubscribable<T>(source: ObservableInput<T> | Subscribable<T>): source is Subscribable<T> {
+  return typeof source === "object" && source !== null && "subscribe" in source;
 }

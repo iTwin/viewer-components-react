@@ -11,20 +11,20 @@ import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
-import { CLASS_NAME_DefinitionModel, CLASS_NAME_SubCategory } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
-import { getClassesByView, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
+import { CLASS_NAMES } from "../../../../tree-widget-react/shared/internal/ClassNameDefinitions.js";
+import { getClassesByPerspective, mergeWithDefaults } from "../../../../tree-widget-react/shared/internal/Utils.js";
 import { CategoriesTreeDefinition, defaultHierarchyConfiguration } from "../../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
 import { createCategoriesTreeVisibilityHandler } from "../../../../tree-widget-react/trees/categories-tree/internal/visibility/CategoriesTreeVisibilityHandler.js";
 import { buildIModel } from "../../../IModelUtils.js";
 import { TestUtils } from "../../../TestUtils.js";
 import { createTreeWidgetTestingViewport, getDefaultSubCategoryId } from "../../TreeUtils.js";
 import {
-  createAccessAndCache,
+  createAccessAndIdsProvider,
   createCategoryHierarchyNode,
   createDefinitionContainerHierarchyNode,
   createElementHierarchyNode,
   createSubCategoryHierarchyNode,
-  getInsertFunctionByViewType,
+  getInsertFunctionByPerspective,
   validateCategoriesTreeHierarchyVisibility,
 } from "./Utils.js";
 
@@ -35,7 +35,7 @@ import type {
   CategoriesTreeHierarchyConfiguration,
   RequiredCategoriesTreeHierarchyConfiguration,
 } from "../../../../tree-widget-react/trees/categories-tree/CategoriesTreeDefinition.js";
-import type { CategoriesTreeIdsCache } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsCache.js";
+import type { CategoriesTreeIdsProvider } from "../../../../tree-widget-react/trees/categories-tree/internal/CategoriesTreeIdsProvider.js";
 import type { createIModelAccess, IModelAccess } from "../../Common.js";
 
 describe("CategoriesTreeVisibilityHandler", () => {
@@ -61,30 +61,30 @@ describe("CategoriesTreeVisibilityHandler", () => {
     TestUtils.terminate();
   });
 
-  ["2d" as const, "3d" as const].forEach((viewType) => {
-    const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByViewType(viewType);
+  ["2d" as const, "3d" as const].forEach((perspective) => {
+    const { insertCategory, insertElement, insertElementsModel, insertElementsSubModel, insertModeledElement } = getInsertFunctionByPerspective(perspective);
 
     function createProvider(props: {
-      idsCache: CategoriesTreeIdsCache;
+      idsProvider: CategoriesTreeIdsProvider;
       imodelAccess: ReturnType<typeof createIModelAccess>;
       searchPaths?: HierarchySearchTree[];
       hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
     }) {
       return createIModelHierarchyProvider({
-        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, viewType }),
+        hierarchyDefinition: new CategoriesTreeDefinition({ ...props, perspective }),
         imodelAccess: props.imodelAccess,
         ...(props.searchPaths ? { search: { paths: props.searchPaths } } : undefined),
       });
     }
 
-    describe(`${viewType} view`, () => {
+    describe(`${perspective} perspective`, () => {
       describe("search nodes", () => {
         async function createFilteredVisibilityTestData({
           imodelConnection,
           searchPaths,
           visibleByDefault,
           subCategoriesOfCategories,
-          idsCache,
+          idsProvider,
           imodelAccess,
         }: {
           searchPaths: HierarchySearchTree[];
@@ -93,7 +93,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
           imodelConnection: IModelConnection;
           hierarchyConfig?: CategoriesTreeHierarchyConfiguration;
           imodelAccess: IModelAccess;
-          idsCache: CategoriesTreeIdsCache;
+          idsProvider: CategoriesTreeIdsProvider;
         }) {
           const hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration = mergeWithDefaults({
             defaults: defaultHierarchyConfiguration,
@@ -104,26 +104,26 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
           const viewport = createTreeWidgetTestingViewport({
             iModel: imodelConnection,
-            viewType,
+            viewType: perspective,
             visibleByDefault,
             subCategoriesOfCategories,
           });
           const visibilityHandlerWithSearchPaths = createCategoriesTreeVisibilityHandler({
-            idsCache,
+            idsProvider,
             searchPaths,
             imodelAccess,
             viewport,
             hierarchyConfig,
           });
           const defaultVisibilityHandler = createCategoriesTreeVisibilityHandler({
-            idsCache,
+            idsProvider,
             imodelAccess,
             viewport,
             hierarchyConfig,
           });
-          const defaultProvider = createProvider({ idsCache, imodelAccess, hierarchyConfig });
+          const defaultProvider = createProvider({ idsProvider, imodelAccess, hierarchyConfig });
           const providerWithSearchPaths = createProvider({
-            idsCache,
+            idsProvider,
             imodelAccess,
             searchPaths,
             hierarchyConfig,
@@ -165,10 +165,10 @@ describe("CategoriesTreeVisibilityHandler", () => {
               categories: { withoutElements: "include" },
             },
           });
-          const accessAndCache = createAccessAndCache({ imodelConnection, viewType });
+          const accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection, perspective });
           const viewport = createTreeWidgetTestingViewport({
             iModel: imodelConnection,
-            viewType,
+            viewType: perspective,
             visibleByDefault: true,
             subCategoriesOfCategories: [
               {
@@ -178,16 +178,16 @@ describe("CategoriesTreeVisibilityHandler", () => {
             ],
           });
           using visibilityHandlerWithoutSearchPaths = createCategoriesTreeVisibilityHandler({
-            idsCache: accessAndCache.idsCache,
+            idsProvider: accessAndIdsProvider.idsProvider,
             searchPaths: undefined,
-            imodelAccess: accessAndCache.imodelAccess,
+            imodelAccess: accessAndIdsProvider.imodelAccess,
             viewport,
             hierarchyConfig,
           });
 
           using providerWithSearchPaths = createProvider({
-            idsCache: accessAndCache.idsCache,
-            imodelAccess: accessAndCache.imodelAccess,
+            idsProvider: accessAndIdsProvider.idsProvider,
+            imodelAccess: accessAndIdsProvider.imodelAccess,
             searchPaths: [{ identifier: keys.category, children: [{ identifier: keys.subCategory }] }],
             hierarchyConfig,
           });
@@ -206,12 +206,12 @@ describe("CategoriesTreeVisibilityHandler", () => {
         describe("category with sub-categories hierarchy", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
-          let accessAndCache: ReturnType<typeof createAccessAndCache>;
+          let accessAndIdsProvider: ReturnType<typeof createAccessAndIdsProvider>;
           async function createIModel() {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const subCategory = insertSubCategory({
                   txn,
                   parentCategoryId: category.id,
@@ -219,7 +219,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 });
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat" });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
                 const siblingSubCategory = insertSubCategory({
                   txn,
                   parentCategoryId: siblingCategory.id,
@@ -241,7 +241,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndCache = createAccessAndCache({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -256,8 +256,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
                   subCategories: [createIModelResult.siblingSubCategory.id, createIModelResult.defaultSiblingSubCategory.id],
                 },
               ],
-              imodelAccess: accessAndCache.imodelAccess,
-              idsCache: accessAndCache.idsCache,
+              imodelAccess: accessAndIdsProvider.imodelAccess,
+              idsProvider: accessAndIdsProvider.idsProvider,
             });
           });
 
@@ -356,14 +356,14 @@ describe("CategoriesTreeVisibilityHandler", () => {
         describe("category with child elements hierarchy", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
-          let accessAndCache: ReturnType<typeof createAccessAndCache>;
+          let accessAndIdsProvider: ReturnType<typeof createAccessAndIdsProvider>;
           async function createIModel() {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const parentElement1 = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const parentElement2 = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
@@ -372,7 +372,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const childElement21 = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id, parentId: parentElement2.id });
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat" });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
                 const siblingElement = insertElement({ txn, modelId: elementsModel.id, categoryId: siblingCategory.id });
 
                 return {
@@ -399,7 +399,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndCache = createAccessAndCache({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -411,8 +411,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: createIModelResult.category.id, subCategories: createIModelResult.defaultSubCategory.id },
                 { categoryId: createIModelResult.siblingCategory.id, subCategories: createIModelResult.defaultSiblingSubCategory.id },
               ],
-              idsCache: accessAndCache.idsCache,
-              imodelAccess: accessAndCache.imodelAccess,
+              idsProvider: accessAndIdsProvider.idsProvider,
+              imodelAccess: accessAndIdsProvider.imodelAccess,
             });
             visibilityTestData.viewport.setNeverDrawn({
               elementIds: new Set([
@@ -742,14 +742,14 @@ describe("CategoriesTreeVisibilityHandler", () => {
         describe("category with elements which are search targets and have search target ancestor", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
-          let accessAndCache: ReturnType<typeof createAccessAndCache>;
+          let accessAndIdsProvider: ReturnType<typeof createAccessAndIdsProvider>;
           async function createIModel() {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const parentElement = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const childElement = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id, parentId: parentElement.id });
@@ -780,7 +780,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndCache = createAccessAndCache({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -789,8 +789,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
               searchPaths: createIModelResult.searchPaths,
               visibleByDefault: false,
               subCategoriesOfCategories: [{ categoryId: createIModelResult.category.id, subCategories: createIModelResult.defaultSubCategory.id }],
-              imodelAccess: accessAndCache.imodelAccess,
-              idsCache: accessAndCache.idsCache,
+              imodelAccess: accessAndIdsProvider.imodelAccess,
+              idsProvider: accessAndIdsProvider.idsProvider,
             });
             visibilityTestData.viewport.setNeverDrawn({
               elementIds: new Set([
@@ -864,7 +864,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
             await visibilityHandlerWithSearchPaths.changeVisibility(
               createElementHierarchyNode({
                 elementId: parentElement.id,
-                parentKeys: [category, { type: "class-grouping", className: getClassesByView(viewType).elementClass }],
+                parentKeys: [category, { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass }],
                 modelId: elementsModel.id,
                 categoryId: category.id,
                 search: { isSearchTarget: true, childrenTargetPaths: [{ identifier: childElement, children: [{ identifier: childOfChild1 }] }] },
@@ -911,9 +911,9 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 elementId: childElement.id,
                 parentKeys: [
                   category,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                   parentElement,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                 ],
                 modelId: elementsModel.id,
                 categoryId: category.id,
@@ -961,11 +961,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 elementId: childOfChild1.id,
                 parentKeys: [
                   category,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                   parentElement,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                   childElement,
-                  { type: "class-grouping", className: getClassesByView(viewType).elementClass },
+                  { type: "class-grouping", className: getClassesByPerspective(perspective).elementClass },
                 ],
                 modelId: elementsModel.id,
                 categoryId: category.id,
@@ -1006,19 +1006,87 @@ describe("CategoriesTreeVisibilityHandler", () => {
           });
         });
 
+        it("shows a repeated child category search target only under the toggled non-target parent", async () => {
+          await using buildIModelResult = await buildIModel(async (imodel) =>
+            withEditTxn(imodel, (txn) => {
+              const model = insertElementsModel({ txn, codeValue: "model" });
+              const otherModel = insertElementsModel({ txn, codeValue: "other model" });
+              const parentCategory = insertCategory({ txn, codeValue: "parent category" });
+              const childCategory = insertCategory({ txn, codeValue: "child category" });
+              const parent = insertElement({ txn, modelId: model.id, categoryId: parentCategory.id });
+              const otherParent = insertElement({ txn, modelId: otherModel.id, categoryId: parentCategory.id });
+              const child = insertElement({ txn, modelId: model.id, categoryId: childCategory.id, parentId: parent.id });
+              const otherChild = insertElement({ txn, modelId: otherModel.id, categoryId: childCategory.id, parentId: otherParent.id });
+              return { model, parentCategory, childCategory, parent, otherParent, child, otherChild };
+            }),
+          );
+          const { imodelConnection, ...keys } = buildIModelResult;
+          const searchPaths = [
+            {
+              identifier: keys.parentCategory,
+              children: [
+                { identifier: keys.parent, children: [{ identifier: keys.childCategory }] },
+                { identifier: keys.otherParent, children: [{ identifier: keys.childCategory }] },
+              ],
+            },
+          ];
+          using visibilityTestData = await createFilteredVisibilityTestData({
+            imodelConnection,
+            searchPaths,
+            visibleByDefault: false,
+            subCategoriesOfCategories: [keys.parentCategory, keys.childCategory].map(({ id }) => ({
+              categoryId: id,
+              subCategories: getDefaultSubCategoryId(id),
+            })),
+            ...createAccessAndIdsProvider({ imodelConnection, perspective }),
+          });
+          const { visibilityHandlerWithSearchPaths, providerWithSearchPaths, viewport } = visibilityTestData;
+          viewport.setNeverDrawn({ elementIds: new Set([keys.parent.id, keys.otherParent.id, keys.child.id, keys.otherChild.id]) });
+          viewport.renderFrame();
+
+          await visibilityHandlerWithSearchPaths.changeVisibility(
+            createElementHierarchyNode({
+              elementId: keys.parent.id,
+              modelId: keys.model.id,
+              categoryId: keys.parentCategory.id,
+              parentKeys: [keys.parentCategory],
+              perspective,
+              hasChildren: true,
+              search: { isSearchTarget: false, childrenTargetPaths: [{ identifier: keys.childCategory }] },
+            }),
+            true,
+          );
+
+          await validateCategoriesTreeHierarchyVisibility({
+            provider: providerWithSearchPaths,
+            handler: visibilityHandlerWithSearchPaths,
+            viewport,
+            // oxfmt-ignore
+            expectations: {
+              [keys.parentCategory.id]: "partial",
+                [keys.parent.id]: "visible",
+                  [`${keys.parent.id}-${keys.childCategory.id}`]: "visible",
+                    [keys.child.id]: "visible",
+                [keys.otherParent.id]: "hidden",
+                  [`${keys.otherParent.id}-${keys.childCategory.id}`]: "hidden",
+                    [keys.otherChild.id]: "hidden",
+            },
+          });
+        });
+
         describe("category with intermediate categories hierarchy", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
-          let accessAndCache: ReturnType<typeof createAccessAndCache>;
+          let accessAndIdsProvider: ReturnType<typeof createAccessAndIdsProvider>;
           async function createIModel() {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const categoryA = insertCategory({ txn, codeValue: "catA" });
-                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAMES.SubCategory };
                 const categoryB = insertCategory({ txn, codeValue: "catB" });
-                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAMES.SubCategory };
                 const parentElement = insertElement({ txn, modelId: elementsModel.id, categoryId: categoryA.id });
                 const childElement1 = insertElement({ txn, modelId: elementsModel.id, categoryId: categoryB.id, parentId: parentElement.id });
                 const childElement2 = insertElement({ txn, modelId: elementsModel.id, categoryId: categoryB.id, parentId: parentElement.id });
@@ -1052,7 +1120,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndCache = createAccessAndCache({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -1064,8 +1132,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: createIModelResult.categoryA.id, subCategories: createIModelResult.defaultSubCategoryA.id },
                 { categoryId: createIModelResult.categoryB.id, subCategories: createIModelResult.defaultSubCategoryB.id },
               ],
-              imodelAccess: accessAndCache.imodelAccess,
-              idsCache: accessAndCache.idsCache,
+              imodelAccess: accessAndIdsProvider.imodelAccess,
+              idsProvider: accessAndIdsProvider.idsProvider,
             });
             visibilityTestData.viewport.setNeverDrawn({
               elementIds: new Set([
@@ -1279,16 +1347,16 @@ describe("CategoriesTreeVisibilityHandler", () => {
         describe("category with intermediate categories under sub-model hierarchy", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
-          let accessAndCache: ReturnType<typeof createAccessAndCache>;
+          let accessAndIdsProvider: ReturnType<typeof createAccessAndIdsProvider>;
           async function createIModel() {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const categoryA = insertCategory({ txn, codeValue: "catA" });
-                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryA = { id: getDefaultSubCategoryId(categoryA.id), className: CLASS_NAMES.SubCategory };
                 const categoryB = insertCategory({ txn, codeValue: "catB" });
-                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryB = { id: getDefaultSubCategoryId(categoryB.id), className: CLASS_NAMES.SubCategory };
                 const modeledElement = insertModeledElement({
                   txn,
                   modelId: elementsModel.id,
@@ -1326,7 +1394,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndCache = createAccessAndCache({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -1338,8 +1406,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: createIModelResult.categoryA.id, subCategories: createIModelResult.defaultSubCategoryA.id },
                 { categoryId: createIModelResult.categoryB.id, subCategories: createIModelResult.defaultSubCategoryB.id },
               ],
-              imodelAccess: accessAndCache.imodelAccess,
-              idsCache: accessAndCache.idsCache,
+              imodelAccess: accessAndIdsProvider.imodelAccess,
+              idsProvider: accessAndIdsProvider.idsProvider,
             });
             visibilityTestData.viewport.setNeverDrawn({
               elementIds: new Set([createIModelResult.modeledElement.id, createIModelResult.subModelElement1.id, createIModelResult.subModelElement2.id]),
@@ -1500,14 +1568,14 @@ describe("CategoriesTreeVisibilityHandler", () => {
         describe("category with modeled elements hierarchy", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
-          let accessAndCache: ReturnType<typeof createAccessAndCache>;
+          let accessAndIdsProvider: ReturnType<typeof createAccessAndIdsProvider>;
           async function createIModel() {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const elementsModel = insertElementsModel({ txn, codeValue: "m" });
 
                 const category = insertCategory({ txn, codeValue: "cat" });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const element = insertElement({ txn, modelId: elementsModel.id, categoryId: category.id });
                 const modeledElement = insertModeledElement({
                   txn,
@@ -1519,7 +1587,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 const subModelCategory = insertCategory({ txn, codeValue: "subModel cat" });
                 const subModelElement = insertElement({ txn, userLabel: "subModel el", modelId: subModel.id, categoryId: subModelCategory.id });
                 const subModelElement2 = insertElement({ txn, userLabel: "subModel el 2", modelId: subModel.id, categoryId: subModelCategory.id });
-                const defaultSubCategoryOfSubModelCategory = { id: getDefaultSubCategoryId(subModelCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryOfSubModelCategory = { id: getDefaultSubCategoryId(subModelCategory.id), className: CLASS_NAMES.SubCategory };
 
                 const otherSubModelCategory = insertCategory({ txn, codeValue: "other subModel cat" });
                 const otherSubModelElement = insertElement({
@@ -1528,11 +1596,11 @@ describe("CategoriesTreeVisibilityHandler", () => {
                   modelId: subModel.id,
                   categoryId: otherSubModelCategory.id,
                 });
-                const defaultSubCategoryOfOtherSubModelCategory = { id: getDefaultSubCategoryId(otherSubModelCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategoryOfOtherSubModelCategory = { id: getDefaultSubCategoryId(otherSubModelCategory.id), className: CLASS_NAMES.SubCategory };
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat" });
                 const siblingElement = insertElement({ txn, modelId: elementsModel.id, categoryId: siblingCategory.id });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
 
                 return {
                   category,
@@ -1569,7 +1637,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndCache = createAccessAndCache({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -1586,8 +1654,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 },
                 { categoryId: createIModelResult.siblingCategory.id, subCategories: createIModelResult.defaultSiblingSubCategory.id },
               ],
-              imodelAccess: accessAndCache.imodelAccess,
-              idsCache: accessAndCache.idsCache,
+              imodelAccess: accessAndIdsProvider.imodelAccess,
+              idsProvider: accessAndIdsProvider.idsProvider,
             });
           });
 
@@ -1879,15 +1947,15 @@ describe("CategoriesTreeVisibilityHandler", () => {
         describe("category under definition container hierarchy", () => {
           let createIModelResult: Awaited<ReturnType<typeof createIModel>>;
           let visibilityTestData: Awaited<ReturnType<typeof createFilteredVisibilityTestData>>;
-          let accessAndCache: ReturnType<typeof createAccessAndCache>;
+          let accessAndIdsProvider: ReturnType<typeof createAccessAndIdsProvider>;
           async function createIModel() {
             return buildIModel(async (imodel) =>
               withEditTxn(imodel, (txn) => {
                 const definitionContainer = insertDefinitionContainer({ txn, codeValue: "dc" });
-                const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAME_DefinitionModel, modeledElementId: definitionContainer.id });
+                const definitionModel = insertSubModel({ txn, classFullName: CLASS_NAMES.DefinitionModel, modeledElementId: definitionContainer.id });
 
                 const category = insertCategory({ txn, codeValue: "cat", modelId: definitionModel.id });
-                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAME_SubCategory };
+                const defaultSubCategory = { id: getDefaultSubCategoryId(category.id), className: CLASS_NAMES.SubCategory };
                 const subCategory = insertSubCategory({
                   txn,
                   parentCategoryId: category.id,
@@ -1896,7 +1964,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 });
 
                 const siblingCategory = insertCategory({ txn, codeValue: "sibling cat", modelId: definitionModel.id });
-                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAME_SubCategory };
+                const defaultSiblingSubCategory = { id: getDefaultSubCategoryId(siblingCategory.id), className: CLASS_NAMES.SubCategory };
 
                 return {
                   definitionContainer,
@@ -1913,7 +1981,7 @@ describe("CategoriesTreeVisibilityHandler", () => {
 
           beforeAll(async () => {
             createIModelResult = await createIModel();
-            accessAndCache = createAccessAndCache({ imodelConnection: createIModelResult.imodelConnection, viewType });
+            accessAndIdsProvider = createAccessAndIdsProvider({ imodelConnection: createIModelResult.imodelConnection, perspective });
           });
 
           beforeEach(async function () {
@@ -1925,8 +1993,8 @@ describe("CategoriesTreeVisibilityHandler", () => {
                 { categoryId: createIModelResult.category.id, subCategories: [createIModelResult.subCategory.id, createIModelResult.defaultSubCategory.id] },
                 { categoryId: createIModelResult.siblingCategory.id, subCategories: createIModelResult.defaultSiblingSubCategory.id },
               ],
-              imodelAccess: accessAndCache.imodelAccess,
-              idsCache: accessAndCache.idsCache,
+              imodelAccess: accessAndIdsProvider.imodelAccess,
+              idsProvider: accessAndIdsProvider.idsProvider,
             });
           });
 

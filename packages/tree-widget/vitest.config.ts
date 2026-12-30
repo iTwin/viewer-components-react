@@ -27,6 +27,8 @@ export default defineConfig({
           setupFiles: ["src/test/setup.ts"],
           restoreMocks: true,
           testTimeout: 60000,
+          // some suites build multiple iModels in `beforeAll`, which may take longer than the default 10s on CI
+          hookTimeout: 60000,
           server: {
             deps: {
               inline: [

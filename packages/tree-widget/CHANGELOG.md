@@ -1,5 +1,32 @@
 # Change Log - @itwin/tree-widget-react
 
+## 4.3.0
+
+### Minor Changes
+
+- [#1878](https://github.com/iTwin/viewer-components-react/pull/1878): Models, categories and classifications trees now use hierarchy definitions from `@itwin/presentation-tree-definitions`.
+
+  `TreeWidgetViewport` functions now accept read-only ID collections: `changeModelDisplay`, `changeCategoryDisplay`, `setPerModelCategoryOverride` and `clearPerModelCategoryOverrides` take `ReadonlyArray` / `ReadonlySet` of IDs, and `setNeverDrawn` / `setAlwaysDrawn` take a `ReadonlySet`.
+
+### Patch Changes
+
+- [#1908](https://github.com/iTwin/viewer-components-react/pull/1908): Fix visibility in the models and categories tree search results when the same category appears under multiple parents.
+- [#1909](https://github.com/iTwin/viewer-components-react/pull/1909): Showing or hiding a nested category in the models or categories tree no longer changes the visibility of descendants in other categories outside the selected branch.
+
+## 4.2.1
+
+### Patch Changes
+
+- [#1905](https://github.com/iTwin/viewer-components-react/pull/1905): Models tree: Category nodes under a model now load faster on some large iModels.
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
+## 4.2.0
+
+### Minor Changes
+
+- [#1900](https://github.com/iTwin/viewer-components-react/pull/1900): Added support for `@stratakit/icons` v1. The peer dependency range is now `^0.4.7 || ^1.0.0`.
+- [#1893](https://github.com/iTwin/viewer-components-react/pull/1893): Show a disabled eye on tree nodes while their visibility is being determined.
+
 ## 4.1.0
 
 ### Minor Changes

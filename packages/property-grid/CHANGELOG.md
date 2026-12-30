@@ -1,5 +1,17 @@
 # Change Log - @itwin/property-grid-react
 
+## 2.1.2
+
+### Patch Changes
+
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
+## 2.1.1
+
+### Patch Changes
+
+- [#1904](https://github.com/iTwin/viewer-components-react/pull/1904): Fixed property grid context menu overflowing the viewport when opened near its edges. The menu now flips and shifts relative to the cursor to stay fully visible.
+
 ## 2.1.0
 
 ### Minor Changes

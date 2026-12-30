@@ -564,6 +564,9 @@ export interface ModelsTreeVisibilityHandlerOverrides extends BaseTreeVisibility
 // @public (undocumented)
 type PerModelCategoryOverride = "show" | "hide" | "none";
 
+// @public
+type ReadonlyId64Arg = Id64String | ReadonlyArray<Id64String> | ReadonlySet<Id64String>;
+
 // @beta
 export class SearchLimitExceededError extends Error {
     constructor(limit: number);
@@ -701,12 +704,12 @@ interface TreeWidgetProps {
 export interface TreeWidgetViewport {
     alwaysDrawn: ReadonlySet<Id64String> | undefined;
     changeCategoryDisplay: (props: {
-        categoryIds: Id64Arg;
+        categoryIds: ReadonlyId64Arg;
         display: boolean;
         enableAllSubCategories?: boolean;
     }) => void;
     changeModelDisplay: (props: {
-        modelIds: Id64Arg;
+        modelIds: ReadonlyId64Arg;
         display: boolean;
     }) => void;
     changeSubCategoryDisplay: (props: {
@@ -716,7 +719,7 @@ export interface TreeWidgetViewport {
     clearAlwaysDrawn: () => void;
     clearNeverDrawn: () => void;
     clearPerModelCategoryOverrides: (props?: {
-        modelIds?: Id64Arg;
+        modelIds?: ReadonlyId64Arg;
     }) => void;
     getPerModelCategoryOverride: (props: {
         modelId: Id64String;
@@ -737,15 +740,15 @@ export interface TreeWidgetViewport {
         visible: boolean;
     }>>;
     setAlwaysDrawn: (props: {
-        elementIds: Set<Id64String>;
+        elementIds: ReadonlySet<Id64String>;
         exclusive?: boolean;
     }) => void;
     setNeverDrawn: (props: {
-        elementIds: Set<Id64String>;
+        elementIds: ReadonlySet<Id64String>;
     }) => void;
     setPerModelCategoryOverride: (props: {
-        modelIds: Id64Arg;
-        categoryIds: Id64Arg;
+        modelIds: ReadonlyId64Arg;
+        categoryIds: ReadonlyId64Arg;
         override: PerModelCategoryOverride;
     }) => void;
     viewsCategory: (categoryId: Id64String) => boolean;

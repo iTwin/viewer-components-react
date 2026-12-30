@@ -67,8 +67,8 @@ export function createTreeWidgetTestingViewport({
     }
     subCategoryMap.set(getDefaultSubCategoryId(entry.categoryId), { isVisible: !!visibleByDefault });
   }
-  let alwaysDrawn = new Set<ElementId>();
-  let neverDrawn = new Set<ElementId>();
+  let alwaysDrawn: ReadonlySet<ElementId> = new Set<ElementId>();
+  let neverDrawn: ReadonlySet<ElementId> = new Set<ElementId>();
   const perModelCategoryOverrides = new Map<ModelId, Map<CategoryId, { override: "show" | "hide" | "none" }>>();
   let isExclusive = false;
   const onAlwaysDrawnChanged = { shouldFireOnRender: false, event: new BeEvent<() => void>() };
@@ -153,7 +153,7 @@ export function createTreeWidgetTestingViewport({
     },
     clearPerModelCategoryOverrides: (props) => {
       for (const [modelId, categoryMap] of perModelCategoryOverrides) {
-        if (props?.modelIds && !Id64.has(props.modelIds, modelId)) {
+        if (props?.modelIds && ![...Id64.iterable(props.modelIds)].includes(modelId)) {
           continue;
         }
         const categoryIds = [...categoryMap.keys()];

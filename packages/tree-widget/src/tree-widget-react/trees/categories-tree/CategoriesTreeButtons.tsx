@@ -14,12 +14,12 @@ import { useTranslation } from "../../shared/contexts/LocalizationContext.js";
 import { useSharedTreeContext } from "../../shared/contexts/SharedTreeContext.js";
 import { useTelemetryContext } from "../../shared/contexts/TelemetryContext.js";
 import { useErrorState } from "../../shared/internal/hooks/UseErrorState.js";
-import { getClassesByView } from "../../shared/internal/Utils.js";
+import { getClassesByPerspective } from "../../shared/internal/Utils.js";
 import { hideAllCategories, invertAllCategories, showAll } from "../../shared/internal/VisibilityUtils.js";
 
 import type { Observable } from "rxjs";
 import type { Id64Array, Id64String } from "@itwin/core-bentley";
-import type { BaseIdsCache } from "../../shared/internal/caches/BaseIdsCache.js";
+import type { SharedIdsProvider } from "../../shared/internal/idsProviders/SharedIdsProvider.js";
 import type { ModelId } from "../../shared/internal/Types.js";
 import type { CategoryInfosMap } from "../../shared/internal/VisibilityUtils.js";
 import type { TreeWidgetViewport } from "../../shared/TreeWidgetViewport.js";
@@ -98,9 +98,9 @@ export type CategoriesTreeHeaderButtonType = (props: CategoriesTreeHeaderButtonP
 export function ShowAllButton(props: CategoriesTreeHeaderButtonProps) {
   const { categories, viewport, models } = props;
   const { onFeatureUsed } = useTelemetryContext();
-  const { cancelChangesInProgress, getBaseIdsCache } = useSharedTreeContext();
-  const viewType = viewport.viewType === "2d" ? "2d" : "3d";
-  const baseIdsCache = getBaseIdsCache({ imodel: viewport.iModel, elementClassName: getClassesByView(viewType).elementClass, type: viewType });
+  const { cancelChangesInProgress, getSharedIdsProvider } = useSharedTreeContext();
+  const perspective = viewport.viewType === "2d" ? "2d" : "3d";
+  const sharedIdsProvider = getSharedIdsProvider({ imodel: viewport.iModel, elementClassName: getClassesByPerspective(perspective).elementClass, perspective });
   const translate = useTranslation();
 
   const onClick = async () => {
@@ -109,7 +109,7 @@ export function ShowAllButton(props: CategoriesTreeHeaderButtonProps) {
     cancelChangesInProgress.next();
     // wrap in try catch for getCategoryInfos call
     try {
-      const categoryInfos = await getCategoryInfos({ categoriesInfo: categories, baseIdsCache, cancel: cancelChangesInProgress });
+      const categoryInfos = await getCategoryInfos({ categoriesInfo: categories, sharedIdsProvider, cancel: cancelChangesInProgress });
       if (!categoryInfos) {
         return;
       }
@@ -132,9 +132,9 @@ export function ShowAllButton(props: CategoriesTreeHeaderButtonProps) {
 export function HideAllButton(props: CategoriesTreeHeaderButtonProps) {
   const { categories, viewport } = props;
   const { onFeatureUsed } = useTelemetryContext();
-  const { cancelChangesInProgress, getBaseIdsCache } = useSharedTreeContext();
-  const viewType = viewport.viewType === "2d" ? "2d" : "3d";
-  const baseIdsCache = getBaseIdsCache({ imodel: viewport.iModel, elementClassName: getClassesByView(viewType).elementClass, type: viewType });
+  const { cancelChangesInProgress, getSharedIdsProvider } = useSharedTreeContext();
+  const perspective = viewport.viewType === "2d" ? "2d" : "3d";
+  const sharedIdsProvider = getSharedIdsProvider({ imodel: viewport.iModel, elementClassName: getClassesByPerspective(perspective).elementClass, perspective });
   const translate = useTranslation();
 
   const onClick = async () => {
@@ -143,7 +143,7 @@ export function HideAllButton(props: CategoriesTreeHeaderButtonProps) {
     cancelChangesInProgress.next();
     // wrap in try catch for getCategoryInfos call
     try {
-      const categoryInfos = await getCategoryInfos({ categoriesInfo: categories, baseIdsCache, cancel: cancelChangesInProgress });
+      const categoryInfos = await getCategoryInfos({ categoriesInfo: categories, sharedIdsProvider, cancel: cancelChangesInProgress });
       if (!categoryInfos) {
         return;
       }
@@ -164,9 +164,9 @@ export function HideAllButton(props: CategoriesTreeHeaderButtonProps) {
 export function InvertAllButton(props: CategoriesTreeHeaderButtonProps) {
   const { categories, viewport, models } = props;
   const { onFeatureUsed } = useTelemetryContext();
-  const { cancelChangesInProgress, getBaseIdsCache } = useSharedTreeContext();
-  const viewType = viewport.viewType === "2d" ? "2d" : "3d";
-  const baseIdsCache = getBaseIdsCache({ imodel: viewport.iModel, elementClassName: getClassesByView(viewType).elementClass, type: viewType });
+  const { cancelChangesInProgress, getSharedIdsProvider } = useSharedTreeContext();
+  const perspective = viewport.viewType === "2d" ? "2d" : "3d";
+  const sharedIdsProvider = getSharedIdsProvider({ imodel: viewport.iModel, elementClassName: getClassesByPerspective(perspective).elementClass, perspective });
   const translate = useTranslation();
 
   const onClick = async () => {
@@ -175,7 +175,7 @@ export function InvertAllButton(props: CategoriesTreeHeaderButtonProps) {
     cancelChangesInProgress.next();
     // wrap in try catch for getCategoryInfos call
     try {
-      const categoryInfos = await getCategoryInfos({ categoriesInfo: categories, baseIdsCache, cancel: cancelChangesInProgress });
+      const categoryInfos = await getCategoryInfos({ categoriesInfo: categories, sharedIdsProvider, cancel: cancelChangesInProgress });
       if (!categoryInfos) {
         return;
       }
@@ -206,13 +206,17 @@ const EMPTY_CATEGORIES_AND_MODELS: CategoriesAndModels = { categories: [], model
 function useCategoriesAndModels(viewport: TreeWidgetViewport): CategoriesAndModels {
   const [categoriesAndModels, setCategoriesAndModels] = useState<CategoriesAndModels>({ categories: [], models: [], isLoaded: false });
   const setErrorState = useErrorState();
-  const { getBaseIdsCache } = useSharedTreeContext();
-  const baseIdsCache =
+  const { getSharedIdsProvider } = useSharedTreeContext();
+  const sharedIdsProvider =
     viewport.viewType !== "other"
-      ? getBaseIdsCache({ imodel: viewport.iModel, elementClassName: getClassesByView(viewport.viewType).elementClass, type: viewport.viewType })
+      ? getSharedIdsProvider({
+          imodel: viewport.iModel,
+          perspective: viewport.viewType,
+          elementClassName: getClassesByPerspective(viewport.viewType).elementClass,
+        })
       : undefined;
   useEffect(() => {
-    if (!baseIdsCache) {
+    if (!sharedIdsProvider) {
       return;
     }
     let disposed = false;
@@ -220,12 +224,14 @@ function useCategoriesAndModels(viewport: TreeWidgetViewport): CategoriesAndMode
       try {
         const result = await firstValueFrom(
           forkJoin({
-            categories: baseIdsCache.getAllCategoriesOfViewType().pipe(
+            categories: sharedIdsProvider.categories.getAllCategoriesOfPerspective().pipe(
               mergeAll(),
-              mergeMap((categoryId) => forkJoin({ categoryId: of(categoryId), subCategories: baseIdsCache.getSubCategories({ categoryId }) })),
+              mergeMap((categoryId) =>
+                forkJoin({ categoryId: of(categoryId), subCategories: sharedIdsProvider.subCategories.getSubCategories({ categoryId }) }),
+              ),
               toArray(),
             ),
-            models: baseIdsCache.getAllModelsOfViewType().pipe(map((models) => models.map(({ id }) => id))),
+            models: sharedIdsProvider.models.getAllModelsOfPerspective().pipe(map((models) => models.map(({ id }) => id))),
           }),
         );
         !disposed && setCategoriesAndModels({ ...result, isLoaded: true });
@@ -240,18 +246,18 @@ function useCategoriesAndModels(viewport: TreeWidgetViewport): CategoriesAndMode
     return () => {
       disposed = true;
     };
-  }, [baseIdsCache, setErrorState]);
+  }, [sharedIdsProvider, setErrorState]);
 
-  return baseIdsCache ? categoriesAndModels : EMPTY_CATEGORIES_AND_MODELS;
+  return sharedIdsProvider ? categoriesAndModels : EMPTY_CATEGORIES_AND_MODELS;
 }
 
 async function getCategoryInfos({
   categoriesInfo,
-  baseIdsCache,
+  sharedIdsProvider,
   cancel,
 }: {
   categoriesInfo: CategoryInfo[];
-  baseIdsCache: BaseIdsCache;
+  sharedIdsProvider: SharedIdsProvider;
   cancel: Observable<void>;
 }): Promise<CategoryInfosMap | undefined> {
   return firstValueFrom(
@@ -260,7 +266,7 @@ async function getCategoryInfos({
         if (categoryInfo.subCategoryIds && categoryInfo.subCategoryIds.length > 0) {
           return of({ categoryId: categoryInfo.categoryId, subCategoryIds: categoryInfo.subCategoryIds });
         }
-        return baseIdsCache
+        return sharedIdsProvider.subCategories
           .getSubCategories({ categoryId: categoryInfo.categoryId })
           .pipe(map((subCategoryIds) => ({ categoryId: categoryInfo.categoryId, subCategoryIds })));
       }),

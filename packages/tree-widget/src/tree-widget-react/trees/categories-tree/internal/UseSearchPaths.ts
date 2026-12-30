@@ -8,9 +8,9 @@ import { filter, firstValueFrom, identity, tap } from "rxjs";
 import { assert } from "@itwin/core-bentley";
 import { HierarchyNodeIdentifier, HierarchySearchTree } from "@itwin/presentation-hierarchies";
 import { useTelemetryContext } from "../../../shared/contexts/TelemetryContext.js";
-import { CLASS_NAME_DefinitionContainer, CLASS_NAME_SubCategory } from "../../../shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../shared/internal/ClassNameDefinitions.js";
 import { toVoidPromise } from "../../../shared/internal/Rxjs.js";
-import { getClassesByView, getOrCreate } from "../../../shared/internal/Utils.js";
+import { getClassesByPerspective, getOrCreate } from "../../../shared/internal/Utils.js";
 import { SearchLimitExceededError } from "../../../shared/TreeErrors.js";
 import { CategoriesTreeDefinition } from "../CategoriesTreeDefinition.js";
 
@@ -20,7 +20,7 @@ import type { VisibilityTreeProps } from "../../../shared/components/VisibilityT
 import type { CategoryId, ElementId, ModelId, SubCategoryId } from "../../../shared/internal/Types.js";
 import type { CategoryInfo } from "../CategoriesTreeButtons.js";
 import type { RequiredCategoriesTreeHierarchyConfiguration } from "../CategoriesTreeDefinition.js";
-import type { CategoriesTreeIdsCache } from "./CategoriesTreeIdsCache.js";
+import type { CategoriesTreeIdsProvider } from "./CategoriesTreeIdsProvider.js";
 
 /** @internal */
 export type CategoriesTreeSearchError = "tooManySearchMatches" | "unknownSearchError";
@@ -29,18 +29,18 @@ export type CategoriesTreeSearchError = "tooManySearchMatches" | "unknownSearchE
 export function useSearchPaths({
   searchText,
   searchLimit,
-  viewType,
+  perspective,
   hierarchyConfig,
-  idsCache,
+  idsProvider,
   onCategoriesFiltered,
   onSearchPathsChanged,
   componentId,
 }: {
-  viewType: "2d" | "3d";
+  perspective: "2d" | "3d";
   searchText?: string;
   searchLimit?: number | "unbounded";
   hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
-  idsCache: CategoriesTreeIdsCache;
+  idsProvider: CategoriesTreeIdsProvider;
   onCategoriesFiltered?: (categories: { categories: CategoryInfo[] | undefined; models?: Array<ModelId> }) => void;
   onSearchPathsChanged: (paths: HierarchySearchTree[] | undefined) => void;
   componentId: GuidString;
@@ -76,8 +76,8 @@ export function useSearchPaths({
           imodelAccess,
           abortSignal,
           label: searchText,
-          viewType,
-          idsCache,
+          perspective,
+          idsProvider,
           hierarchyConfig,
           componentId,
           limit: searchLimit,
@@ -88,9 +88,9 @@ export function useSearchPaths({
         }
         const paths = builder.getTree();
         onSearchPathsChanged(paths);
-        const { elementClass, modelClass } = getClassesByView(viewType);
+        const { elementClass, modelClass } = getClassesByPerspective(perspective);
         onCategoriesFiltered?.(
-          await getCategoriesFromPaths({ trees: paths, idsCache, elementClassName: elementClass, modelsClassName: modelClass, hierarchyConfig }),
+          await getCategoriesFromPaths({ trees: paths, idsProvider, elementClassName: elementClass, modelsClassName: modelClass, hierarchyConfig }),
         );
         return paths;
       } catch (e) {
@@ -103,7 +103,7 @@ export function useSearchPaths({
         return [];
       }
     };
-  }, [onCategoriesFiltered, searchText, searchLimit, onSearchPathsChanged, onFeatureUsed, viewType, idsCache, hierarchyConfig, componentId]);
+  }, [onCategoriesFiltered, searchText, searchLimit, onSearchPathsChanged, onFeatureUsed, perspective, idsProvider, hierarchyConfig, componentId]);
 
   return {
     getPaths: getSearchPaths,
@@ -113,12 +113,12 @@ export function useSearchPaths({
 
 async function getCategoriesFromPaths(props: {
   trees: HierarchySearchTree[] | undefined;
-  idsCache: CategoriesTreeIdsCache;
+  idsProvider: CategoriesTreeIdsProvider;
   elementClassName: string;
   modelsClassName: string;
   hierarchyConfig: RequiredCategoriesTreeHierarchyConfiguration;
 }): Promise<{ categories: CategoryInfo[] | undefined; models?: Array<ModelId> }> {
-  const { trees, idsCache, elementClassName, modelsClassName, hierarchyConfig } = props;
+  const { trees, idsProvider, elementClassName, modelsClassName, hierarchyConfig } = props;
   if (!trees) {
     return { categories: undefined };
   }
@@ -146,9 +146,9 @@ async function getCategoriesFromPaths(props: {
       return;
     }
 
-    if (identifier.className === CLASS_NAME_DefinitionContainer) {
+    if (identifier.className === CLASS_NAMES.DefinitionContainer) {
       await toVoidPromise(
-        idsCache.getAllContainedCategories({ definitionContainerIds: identifier.id }).pipe(
+        idsProvider.getAllContainedCategories({ definitionContainerIds: identifier.id }).pipe(
           hierarchyConfig.categories.withoutElements === "include" ? identity : filter(({ hasElements }) => hasElements),
           tap(({ id }) => {
             if (!categories.has(id)) {
@@ -160,14 +160,14 @@ async function getCategoriesFromPaths(props: {
       return;
     }
 
-    if (identifier.className === CLASS_NAME_SubCategory) {
+    if (identifier.className === CLASS_NAMES.SubCategory) {
       assert(!!parent);
       const entry = getOrCreate({ map: categories, key: parent.id, createFunc: () => new Array<SubCategoryId>() });
       entry.push(identifier.id);
       return;
     }
 
-    // identifier represents a CLASS_NAME_Category
+    // identifier represents a CLASS_NAMES.Category
     if (!categories.has(identifier.id)) {
       categories.set(identifier.id, []);
     }
@@ -187,7 +187,7 @@ async function getCategoriesFromPaths(props: {
 
   await Promise.all(trees.map(async (tree) => traverse(tree, undefined)));
 
-  const rootElementModelMap = await firstValueFrom(idsCache.getFilteredElementsModels([...rootFilteredElementIds]));
+  const rootElementModelMap = await firstValueFrom(idsProvider.getFilteredElementsModels([...rootFilteredElementIds]));
   const models = [...subModelIds, ...new Set(rootElementModelMap.values())];
   return {
     categories: [...categories.entries()].map(([categoryId, subCategoryIds]) => ({

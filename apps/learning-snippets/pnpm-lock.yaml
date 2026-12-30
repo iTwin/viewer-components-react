@@ -17,7 +17,7 @@ importers:
         version: 5.16.1(@itwin/core-bentley@5.16.1)
       '@itwin/appui-react':
         specifier: ^5.35.1
-        version: 5.38.2(61151311d67e7579a5792abefff97263)
+        version: 5.38.2(16fa05d6a91ccf95314b9b87a4327beb)
       '@itwin/build-tools':
         specifier: ^5.14.3
         version: 5.16.1(@types/node@22.20.8)(mocha@11.8.2)(supports-color@8.1.1)
@@ -79,22 +79,22 @@ importers:
         specifier: ^5.14.3
         version: 5.16.1(5e1df10be6d27f5c7d24c4471f6f98f9)
       '@itwin/presentation-hierarchies':
-        specifier: ^2.0.0
+        specifier: ^2.3.0
         version: 2.3.0
       '@itwin/presentation-shared':
-        specifier: ^2.0.0
-        version: 2.2.1
+        specifier: ^3.0.0
+        version: 3.0.2
       '@itwin/property-grid-react':
         specifier: workspace:*
-        version: file:../../packages/property-grid(8dfbcf3653df6e7cb2ec31627bf742f3)
+        version: file:../../packages/property-grid(309bc21d10e7ee70bc0b56f912d58033)
       '@itwin/quantity-formatting-react':
         specifier: workspace:*
         version: file:../../packages/quantity-formatting(2a5aa5e68d9def045a0c0cb691300f32)
       '@itwin/tree-widget-react':
         specifier: workspace:*
-        version: file:../../packages/tree-widget(b45d0bdd318c8e63860247c1b795f45c)
+        version: file:../../packages/tree-widget(54d9f3eba64bd5e5c108e07103ba5549)
       '@itwin/unified-selection':
-        specifier: ^2.0.0
+        specifier: ^2.0.4
         version: 2.0.6
       '@mui/material':
         specifier: ^9.5.0
@@ -705,7 +705,7 @@ packages:
       '@itwin/core-react': ^5.33.0
       '@itwin/ecschema-metadata': ^5.11.2
       '@itwin/imodel-components-react': ^5.33.0
-      '@itwin/itwinui-react': ^3.21.0
+      '@itwin/itwinui-react': 3.22.0
       '@itwin/presentation-common': ^5.11.2
       '@itwin/presentation-frontend': ^5.11.2
       '@itwin/unified-selection-react': ^1.0.0
@@ -764,6 +764,9 @@ packages:
   '@itwin/presentation-hierarchies@2.3.0':
     resolution: {integrity: sha512-PF58lwJmRaKC1ipU6wgh/0+KR3fs26NP2tew1RIhNXrfeB4ICYbLYhvA2PdlqNPGp3LUrUst0NvogCpIazSYjw==}
 
+  '@itwin/presentation-hierarchies@2.3.2':
+    resolution: {integrity: sha512-tRjWoc/zgOx7JgdcmSVj19j/wdbLgx0t3c4/367ExGYVXjBMy6hRag1xfDU7CFHrUvHfoIvJY0YUbBZjPI9DIQ==}
+
   '@itwin/presentation-shared@1.2.24':
     resolution: {integrity: sha512-vXyq5GOmPY7SM/wzodDjni4GE5SPB2Wk5t7xBVZZ/Kxc70qomD8ks7PzV1Yh2GOtiTgYwkYC6RKsVr4oftuAlg==}
 
@@ -772,6 +775,9 @@ packages:
 
   '@itwin/presentation-shared@3.0.2':
     resolution: {integrity: sha512-5s0WUFJeLIVHJgjoOw6/NVap0ewPabjXckTQrr7qXNYENd1GK0NWrV7kDe80egvi3rfEmwGqSQbD6fRLtRVr8Q==}
+
+  '@itwin/presentation-tree-definitions@0.3.7':
+    resolution: {integrity: sha512-99MwPEJHh1ewu6yOvN2gDkuLPUarE189EBgLKgNS7UpM44i0xgPLabeIXMubb6LJfQbtRH3vqc+H/uk6eCp6AA==}
 
   '@itwin/property-grid-react@file:../../packages/property-grid':
     resolution: {directory: ../../packages/property-grid, type: directory}
@@ -817,7 +823,7 @@ packages:
       '@itwin/presentation-frontend': ^5.14.0
       '@mui/material': ^9.5.0
       '@stratakit/foundations': ^1.0.4
-      '@stratakit/icons': ^0.4.7
+      '@stratakit/icons': ^0.4.7 || ^1.0.0
       '@stratakit/mui': ^1.2.0
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
@@ -4198,7 +4204,7 @@ snapshots:
     dependencies:
       '@itwin/core-bentley': 5.16.1
 
-  '@itwin/appui-react@5.38.2(61151311d67e7579a5792abefff97263)':
+  '@itwin/appui-react@5.38.2(16fa05d6a91ccf95314b9b87a4327beb)':
     dependencies:
       '@itwin/appui-abstract': 5.16.1(@itwin/core-bentley@5.16.1)
       '@itwin/components-react': 5.38.2(f37de3479b4e9b117a9693beb43624a7)
@@ -4226,6 +4232,7 @@ snapshots:
       zustand: 4.5.7(@types/react@18.3.33)(immer@10.2.0)(react@18.3.1)
     optionalDependencies:
       '@stratakit/foundations': 1.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@stratakit/icons': 1.1.0
       '@stratakit/mui': 1.4.1(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@stratakit/foundations@1.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
     transitivePeerDependencies:
       - '@types/react'
@@ -4548,7 +4555,7 @@ snapshots:
       rxjs: 7.8.2
       rxjs-for-await: 1.0.0(rxjs@7.8.2)
 
-  '@itwin/presentation-hierarchies-react@2.2.0(cf8c0f83a682eaee6b76fa2c1c98da27)':
+  '@itwin/presentation-hierarchies-react@2.2.0(ec95ba47d8bc0ef4f0671d1a27c4fe07)':
     dependencies:
       '@itwin/core-bentley': 5.16.1
       '@itwin/presentation-hierarchies': 2.3.0
@@ -4566,12 +4573,22 @@ snapshots:
     optionalDependencies:
       '@mui/material': 9.6.0(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@stratakit/foundations': 1.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@stratakit/icons': 1.1.0
       '@stratakit/mui': 1.4.1(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@stratakit/foundations@1.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
     transitivePeerDependencies:
       - '@types/react'
       - use-sync-external-store
 
   '@itwin/presentation-hierarchies@2.3.0':
+    dependencies:
+      '@itwin/core-bentley': 5.16.1
+      '@itwin/core-common': 5.16.1(@itwin/core-bentley@5.16.1)(@itwin/core-geometry@5.16.1)
+      '@itwin/core-geometry': 5.16.1
+      '@itwin/presentation-shared': 3.0.2
+      natural-compare-lite: 1.4.1
+      rxjs: 7.8.2
+
+  '@itwin/presentation-hierarchies@2.3.2':
     dependencies:
       '@itwin/core-bentley': 5.16.1
       '@itwin/core-common': 5.16.1(@itwin/core-bentley@5.16.1)(@itwin/core-geometry@5.16.1)
@@ -4594,10 +4611,17 @@ snapshots:
       '@itwin/core-bentley': 5.16.1
       rxjs: 7.8.2
 
-  '@itwin/property-grid-react@file:../../packages/property-grid(8dfbcf3653df6e7cb2ec31627bf742f3)':
+  '@itwin/presentation-tree-definitions@0.3.7':
+    dependencies:
+      '@itwin/core-bentley': 5.16.1
+      '@itwin/presentation-hierarchies': 2.3.2
+      '@itwin/presentation-shared': 3.0.2
+      rxjs: 7.8.2
+
+  '@itwin/property-grid-react@file:../../packages/property-grid(309bc21d10e7ee70bc0b56f912d58033)':
     dependencies:
       '@itwin/appui-abstract': 5.16.1(@itwin/core-bentley@5.16.1)
-      '@itwin/appui-react': 5.38.2(61151311d67e7579a5792abefff97263)
+      '@itwin/appui-react': 5.38.2(16fa05d6a91ccf95314b9b87a4327beb)
       '@itwin/components-react': 5.38.2(f37de3479b4e9b117a9693beb43624a7)
       '@itwin/core-bentley': 5.16.1
       '@itwin/core-common': 5.16.1(@itwin/core-bentley@5.16.1)(@itwin/core-geometry@5.16.1)
@@ -4638,10 +4662,10 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  '@itwin/tree-widget-react@file:../../packages/tree-widget(b45d0bdd318c8e63860247c1b795f45c)':
+  '@itwin/tree-widget-react@file:../../packages/tree-widget(54d9f3eba64bd5e5c108e07103ba5549)':
     dependencies:
       '@itwin/appui-abstract': 5.16.1(@itwin/core-bentley@5.16.1)
-      '@itwin/appui-react': 5.38.2(61151311d67e7579a5792abefff97263)
+      '@itwin/appui-react': 5.38.2(16fa05d6a91ccf95314b9b87a4327beb)
       '@itwin/components-react': 5.38.2(f37de3479b4e9b117a9693beb43624a7)
       '@itwin/core-bentley': 5.16.1
       '@itwin/core-common': 5.16.1(@itwin/core-bentley@5.16.1)(@itwin/core-geometry@5.16.1)
@@ -4652,12 +4676,14 @@ snapshots:
       '@itwin/presentation-core-interop': 2.1.2(@itwin/core-bentley@5.16.1)(@itwin/core-common@5.16.1(@itwin/core-bentley@5.16.1)(@itwin/core-geometry@5.16.1))(@itwin/core-geometry@5.16.1)(@itwin/core-quantity@5.16.1(@itwin/core-bentley@5.16.1))(@itwin/ecschema-metadata@5.16.1(@itwin/core-bentley@5.16.1)(@itwin/core-quantity@5.16.1(@itwin/core-bentley@5.16.1)))
       '@itwin/presentation-frontend': 5.16.1(5e1df10be6d27f5c7d24c4471f6f98f9)
       '@itwin/presentation-hierarchies': 2.3.0
-      '@itwin/presentation-hierarchies-react': 2.2.0(cf8c0f83a682eaee6b76fa2c1c98da27)
-      '@itwin/presentation-shared': 2.2.1
+      '@itwin/presentation-hierarchies-react': 2.2.0(ec95ba47d8bc0ef4f0671d1a27c4fe07)
+      '@itwin/presentation-shared': 3.0.2
+      '@itwin/presentation-tree-definitions': 0.3.7
       '@itwin/unified-selection': 2.0.6
       '@mui/material': 9.6.0(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@mui/utils': 9.6.0(@types/react@18.3.33)(react@18.3.1)
       '@stratakit/foundations': 1.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@stratakit/icons': 1.1.0
       '@stratakit/mui': 1.4.1(@mui/material@9.6.0(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@stratakit/foundations@1.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(supports-color@8.1.1)
       '@stratakit/structures': 0.6.6(@stratakit/foundations@1.2.1(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@types/react@18.3.33)(immer@10.2.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(use-sync-external-store@1.7.0(react@18.3.1))
       classnames: 2.5.1

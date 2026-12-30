@@ -3,10 +3,31 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { describe, expect, it } from "vitest";
-import { createWhereClause, mergeWithDefaults, stableStringify } from "../../../tree-widget-react/shared/internal/Utils.js";
+import { describe, expect, it, vi } from "vitest";
+import { createWhereClause, memoizeLastByIds, mergeWithDefaults, stableStringify } from "../../../tree-widget-react/shared/internal/Utils.js";
 
 describe("Utils", () => {
+  describe("memoizeLastByIds", () => {
+    it("reuses result while called with the same set of ids", () => {
+      const func = vi.fn((ids: string[]) => ({ ids }));
+      const memoized = memoizeLastByIds(func);
+      const result = memoized(["0x1", "0x2"]);
+      expect(memoized(["0x2", "0x1"])).toBe(result);
+      expect(func).toHaveBeenCalledOnce();
+    });
+
+    it("recalculates result when ids change", () => {
+      const func = vi.fn((ids: string[]) => ({ ids }));
+      const memoized = memoizeLastByIds(func);
+      const result = memoized(["0x1", "0x2"]);
+      const subsetResult = memoized(["0x1"]);
+      expect(subsetResult).not.toBe(result);
+      expect(memoized(["0x1", "0x3"])).not.toBe(subsetResult);
+      expect(memoized(["0x1", "0x2"])).not.toBe(result);
+      expect(func).toHaveBeenCalledTimes(4);
+    });
+  });
+
   describe("createWhereClause", () => {
     it("returns empty string when no conditions are provided", () => {
       expect(createWhereClause({ conditions: [] })).toEqual("");

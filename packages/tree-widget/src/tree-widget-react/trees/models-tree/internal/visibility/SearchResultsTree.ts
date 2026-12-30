@@ -3,9 +3,9 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import { firstValueFrom } from "rxjs";
 import { assert } from "@itwin/core-bentley";
-import { CLASS_NAME_Category, CLASS_NAME_Model, CLASS_NAME_Subject } from "../../../../shared/internal/ClassNameDefinitions.js";
+import { CLASS_NAMES } from "../../../../shared/internal/ClassNameDefinitions.js";
+import { getFirstValue } from "../../../../shared/internal/Rxjs.js";
 import { getOrCreate, ParentElementsPath } from "../../../../shared/internal/Utils.js";
 import {
   createSearchResultsTree,
@@ -17,14 +17,14 @@ import {
 import type { Id64Set, Id64String } from "@itwin/core-bentley";
 import type { HierarchySearchTree } from "@itwin/presentation-hierarchies";
 import type { EC, ECSchemaProvider } from "@itwin/presentation-shared";
-import type { CategoryId, ElementId } from "../../../../shared/internal/Types.js";
+import type { ModelsTreeIdsProvider } from "@itwin/presentation-tree-definitions";
+import type { ElementId } from "../../../../shared/internal/Types.js";
 import type {
   BaseSearchResultsTreeNode,
   SearchResultsTree,
   SearchResultsTreeNodeChildren,
   SearchResultsTreeRootNode,
 } from "../../../../shared/internal/visibility/BaseSearchResultsTree.js";
-import type { ModelsTreeIdsCache } from "../ModelsTreeIdsCache.js";
 
 /** @internal */
 export interface ModelsTreeSearchTargets {
@@ -44,11 +44,11 @@ export interface ModelsTreeSearchTargets {
 export async function createModelsSearchResultsTree(props: {
   imodelAccess: Pick<ECSchemaProvider, "classDerivesFrom">;
   searchPaths: HierarchySearchTree[];
-  idsCache: ModelsTreeIdsCache;
+  idsProvider: ModelsTreeIdsProvider;
 }): Promise<SearchResultsTree<ModelsTreeSearchTargets>> {
   const { imodelAccess, searchPaths } = props;
   return createSearchResultsTree({
-    searchResultsNodesHandler: new ModelsTreeSearchResultsNodesHandler({ imodelAccess, idsCache: props.idsCache }),
+    searchResultsNodesHandler: new ModelsTreeSearchResultsNodesHandler({ imodelAccess, idsProvider: props.idsProvider }),
     searchPaths,
   });
 }
@@ -105,12 +105,13 @@ interface InternalSearchTargets {
 
 interface ProcessedNodes {
   allElements: Map<ElementId, Omit<ElementNode, "children">>;
-  searchTargetCategories: Map<CategoryId, Omit<CategoryNode, "children">>;
+  // A category can be a search target under multiple parents, each with its own raw node.
+  searchTargetCategories: Map<RawCategoryNode, Omit<CategoryNode, "children">>;
 }
 
 interface ModelsTreeSearchResultsNodesHandlerProps {
   imodelAccess: Pick<ECSchemaProvider, "classDerivesFrom">;
-  idsCache: ModelsTreeIdsCache;
+  idsProvider: ModelsTreeIdsProvider;
 }
 
 class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<ProcessedNodes, ModelsTreeSearchTargets, RawNode> {
@@ -137,7 +138,8 @@ class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<Proc
       }
     }
 
-    const subModels = rawElementsArray.length === 0 ? new Set<Id64String>() : await firstValueFrom(this.#props.idsCache.getAllSubModels());
+    const subModels =
+      rawElementsArray.length === 0 ? new Set<Id64String>() : await getFirstValue(this.#props.idsProvider.subModeledElements.getAllSubModeledElements());
     const getActualParentElementsPath =
       subModels.size > 0
         ? (potentialPath: ParentElementsPath): ParentElementsPath => {
@@ -167,7 +169,7 @@ class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<Proc
         potentialModelId: categoryNode.potentialModelId,
         getActualParentElementsPath,
       });
-      result.searchTargetCategories.set(categoryNode.id, {
+      result.searchTargetCategories.set(categoryNode, {
         ...categoryNode,
         modelId,
         parentElementsPath,
@@ -223,7 +225,7 @@ class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<Proc
         this.addInternalTarget(internalSearchTargets, searchResultsNode);
         return;
       }
-      const categoryTargetNode = processedNodes.searchTargetCategories.get(rawNode.id);
+      const categoryTargetNode = processedNodes.searchTargetCategories.get(searchResultsNode);
       assert(categoryTargetNode !== undefined);
       this.addInternalTarget(internalSearchTargets, categoryTargetNode);
       return;
@@ -375,13 +377,13 @@ class ModelsTreeSearchResultsNodesHandler extends SearchResultsNodesHandler<Proc
   }
 
   public async getType(className: EC.FullClassNameDotNotation): Promise<Node["type"]> {
-    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAME_Subject)) {
+    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAMES.Subject)) {
       return "subject";
     }
-    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAME_Model)) {
+    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAMES.Model)) {
       return "model";
     }
-    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAME_Category)) {
+    if (await this.#props.imodelAccess.classDerivesFrom(className, CLASS_NAMES.Category)) {
       return "category";
     }
     return "element";

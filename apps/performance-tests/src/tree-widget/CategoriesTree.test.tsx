@@ -8,10 +8,10 @@ import { assert } from "@itwin/core-bentley";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
 import { useCategoriesTree } from "@itwin/tree-widget-react";
 import {
-  BaseIdsCache,
   CategoriesTreeDefinition,
-  CategoriesTreeIdsCache,
+  createCategoriesTreeIdsProvider,
   createCategoriesTreeVisibilityHandler,
+  createSharedIdsProvider,
   defaultCategoriesTreeHierarchyConfiguration,
   SharedTreeContextProvider,
 } from "@itwin/tree-widget-react/internal";
@@ -129,14 +129,19 @@ describe("categories tree", () => {
         viewport,
         ...testData,
       });
-      const baseIdsCache = new BaseIdsCache({ elementClassName: "BisCore.GeometricElement3d", type: "3d", queryExecutor: imodelAccess });
-      const idsCache = new CategoriesTreeIdsCache({ queryExecutor: imodelAccess, type: "3d", baseIdsCache });
-      const handler = createCategoriesTreeVisibilityHandler({ imodelAccess, idsCache, viewport, hierarchyConfig: defaultCategoriesTreeHierarchyConfiguration });
+      const sharedIdsProvider = createSharedIdsProvider({ elementClassName: "BisCore.GeometricElement3d", imodelAccess, perspective: "3d" });
+      const idsProvider = createCategoriesTreeIdsProvider({ imodelAccess, perspective: "3d", sharedIdsProvider });
+      const handler = createCategoriesTreeVisibilityHandler({
+        imodelAccess,
+        idsProvider,
+        viewport,
+        hierarchyConfig: defaultCategoriesTreeHierarchyConfiguration,
+      });
       const provider = createIModelHierarchyProvider({
         hierarchyDefinition: new CategoriesTreeDefinition({
-          idsCache,
+          idsProvider,
           imodelAccess,
-          viewType: "3d",
+          perspective: "3d",
           hierarchyConfig: defaultCategoriesTreeHierarchyConfiguration,
         }),
         imodelAccess,
@@ -237,19 +242,19 @@ describe("categories tree", () => {
             excludedClasses: excludedElementClassNames,
           },
         };
-        const baseIdsCache = new BaseIdsCache({
+        const sharedIdsProvider = createSharedIdsProvider({
           elementClassName: "BisCore.GeometricElement3d",
-          type: "3d",
-          queryExecutor: imodelAccess,
+          imodelAccess,
           excludedElementClassNames: hierarchyConfig.elements.nodes === "include" ? hierarchyConfig.elements.excludedClasses : [],
+          perspective: "3d",
         });
-        const idsCache = new CategoriesTreeIdsCache({ queryExecutor: imodelAccess, type: "3d", baseIdsCache });
-        const handler = createCategoriesTreeVisibilityHandler({ imodelAccess, idsCache, viewport, hierarchyConfig });
+        const idsProvider = createCategoriesTreeIdsProvider({ imodelAccess, perspective: "3d", sharedIdsProvider });
+        const handler = createCategoriesTreeVisibilityHandler({ imodelAccess, idsProvider, viewport, hierarchyConfig });
         const provider = createIModelHierarchyProvider({
           hierarchyDefinition: new CategoriesTreeDefinition({
-            idsCache,
+            idsProvider,
             imodelAccess,
-            viewType: "3d",
+            perspective: "3d",
             hierarchyConfig,
           }),
           imodelAccess,

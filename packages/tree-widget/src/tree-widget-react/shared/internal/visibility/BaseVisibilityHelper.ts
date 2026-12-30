@@ -27,7 +27,7 @@ import {
   toArray,
 } from "rxjs";
 import { assert, Id64 } from "@itwin/core-bentley";
-import { fromWithRelease, releaseMainThreadOnItemsCount, subscribeAll } from "../Rxjs.js";
+import { fromWithRelease, releaseMainThreadOnItemsCount, subscribeAll, toObservable } from "../Rxjs.js";
 import { createVisibilityStatus } from "../Tooltip.js";
 import { countInSet, getId64Spreadable, getOrCreate, ParentElementsPath, setDifference } from "../Utils.js";
 import { changeElementStateNoChildrenOperator, getCategoryVisibilityFromAlwaysAndNeverDrawnElementsImpl, mergeVisibilityStatuses } from "../VisibilityUtils.js";
@@ -38,11 +38,11 @@ import type { HierarchyNode } from "@itwin/presentation-hierarchies";
 import type { TreeWidgetViewport } from "../../TreeWidgetViewport.js";
 import type { HierarchyVisibilityHandlerOverridableMethod, HierarchyVisibilityOverrideHandler, VisibilityStatus } from "../../UseHierarchyVisibility.js";
 import type {
-  AlwaysAndNeverDrawnElementInfoCache,
+  AlwaysAndNeverDrawnElementInfoProvider,
   AlwaysAndNeverDrawnElementsAccessor,
   ElementPathSegment,
-} from "../caches/AlwaysAndNeverDrawnElementInfoCache.js";
-import type { BaseIdsCacheImpl } from "../caches/BaseIdsCache.js";
+} from "../idsProviders/AlwaysAndNeverDrawnElementInfoProvider.js";
+import type { SharedIdsLookups } from "../idsProviders/SharedIdsProvider.js";
 import type { NonPartialVisibilityStatus } from "../Tooltip.js";
 import type { CategoryId, ElementId, ModelId } from "../Types.js";
 
@@ -83,16 +83,21 @@ export interface TreeSpecificVisibilityHandler<TSearchTargets> {
 /** @internal */
 export interface BaseVisibilityHelperProps {
   viewport: TreeWidgetViewport;
-  alwaysAndNeverDrawnElementInfo: AlwaysAndNeverDrawnElementInfoCache;
+  alwaysAndNeverDrawnElementInfo: AlwaysAndNeverDrawnElementInfoProvider;
   overrideHandler?: HierarchyVisibilityOverrideHandler;
   overrides?: BaseTreeVisibilityHandlerOverrides;
-  baseIdsCache: BaseIdsCacheImpl;
+  idsProvider: SharedIdsLookups;
 }
 
 type SetType = "always" | "never";
 
 /** A memoized factory that resolves the always/never drawn elements accessor for a given set type. */
 type ElementsAccessor = (setType: SetType) => Observable<AlwaysAndNeverDrawnElementsAccessor>;
+type DescendantElementsScope = Parameters<SharedIdsLookups["elements"]["getDescendantsCounts"]>[0];
+interface ScopedDescendantsCounts {
+  scope: DescendantElementsScope;
+  counts: Array<{ categoryId: CategoryId; count: number }>;
+}
 
 /**
  * Base class for visibility status getters and modifiers.
@@ -102,7 +107,7 @@ type ElementsAccessor = (setType: SetType) => Observable<AlwaysAndNeverDrawnElem
  */
 export class BaseVisibilityHelper implements Disposable {
   readonly #props: BaseVisibilityHelperProps;
-  readonly #alwaysAndNeverDrawnElements: AlwaysAndNeverDrawnElementInfoCache;
+  readonly #alwaysAndNeverDrawnElements: AlwaysAndNeverDrawnElementInfoProvider;
   #elementChangeQueue = new Subject<Observable<void>>();
   #subscriptions: Subscription[] = [];
 
@@ -140,14 +145,14 @@ export class BaseVisibilityHelper implements Disposable {
    * - Clears never drawn list;
    * - Removes all per-model category overrides. */
   public removeAlwaysDrawnExclusive(): Observable<void> {
-    return from(this.#props.baseIdsCache.getAllCategoriesOfElements()).pipe(
+    return toObservable(this.#props.idsProvider.categories.getAllCategoriesOfElements()).pipe(
       map((categories) => {
         if (categories.size) {
           this.#props.viewport.changeCategoryDisplay({ categoryIds: categories, display: false, enableAllSubCategories: false });
         }
         this.#props.viewport.clearNeverDrawn();
         this.#props.viewport.clearPerModelCategoryOverrides();
-        this.#props.viewport.setAlwaysDrawn({ elementIds: this.#props.viewport.alwaysDrawn ? new Set([...this.#props.viewport.alwaysDrawn]) : new Set() });
+        this.#props.viewport.setAlwaysDrawn({ elementIds: this.#props.viewport.alwaysDrawn ?? new Set() });
       }),
     );
   }
@@ -167,7 +172,7 @@ export class BaseVisibilityHelper implements Disposable {
       }
       const { modelIds } = props;
       return merge(
-        this.#props.baseIdsCache.getSubModels({ modelIds: Id64.toIdSet(modelIds) }).pipe(
+        this.#props.idsProvider.subModeledElements.getSubModels({ modelIds: Id64.toIdSet(modelIds) }).pipe(
           toArray(),
           mergeMap((subModels) => this.getModelsVisibilityStatus({ modelIds: subModels })),
         ),
@@ -179,7 +184,7 @@ export class BaseVisibilityHelper implements Disposable {
             }
             // For visible models we need to check all categories.
             // Only need to take top-most categories, they take into account all descendants.
-            return this.#props.baseIdsCache.getCategories({ modelId, includeOnlyIfCategoryOfTopMostElement: true }).pipe(
+            return this.#props.idsProvider.categories.getCategoriesOfElements({ modelId, includeOnlyIfCategoryOfTopMostElement: true }).pipe(
               mergeMap((categories) => {
                 if (categories.size === 0) {
                   return EMPTY;
@@ -273,7 +278,7 @@ export class BaseVisibilityHelper implements Disposable {
         ? EMPTY
         : fromWithRelease({ source: categoryIds, releaseOnCount: 100 }).pipe(
             mergeMap((categoryId) =>
-              this.#props.baseIdsCache
+              this.#props.idsProvider.subCategories
                 .getSubCategories({ categoryId })
                 .pipe(mergeMap((subCategoryIds) => this.getSubCategoriesVisibilityStatus({ categoryId, subCategoryIds }))),
             ),
@@ -281,21 +286,19 @@ export class BaseVisibilityHelper implements Disposable {
 
       const categoryModelsObservable = fromWithRelease({ source: categoryIds, releaseOnCount: 100 }).pipe(
         mergeMap((categoryId) =>
-          this.#props.baseIdsCache
-            .getModels({ categoryId, excludeSubModels: true, includeOnlyTopMostElementCategory: true })
-            .pipe(map((modelId) => ({ modelId, categoryId }))),
+          this.#props.idsProvider.models.getCategoryTopMostElementModels({ categoryId }).pipe(map((modelId) => ({ modelId, categoryId }))),
         ),
         shareReplay({ refCount: true }),
       );
 
       const categorySubModelsVisibilityStatus = categoryModelsObservable.pipe(
         mergeMap(({ modelId, categoryId }) =>
-          this.#props.baseIdsCache.hasSubModels({ modelId }).pipe(
+          this.#props.idsProvider.subModeledElements.hasSubModels({ modelId }).pipe(
             mergeMap((hasSubModels) => {
               if (!hasSubModels) {
                 return EMPTY;
               }
-              return this.#props.baseIdsCache.getSubModels({
+              return this.#props.idsProvider.subModeledElements.getSubModels({
                 modelIds: new Set([modelId]),
                 categoryIds: new Set([categoryId]),
                 parentElementsPath: [],
@@ -384,10 +387,12 @@ export class BaseVisibilityHelper implements Disposable {
         )
       : of(createVisibilityStatus("hidden"));
 
-    const subModelsVisibilityStatus = this.#props.baseIdsCache.getSubModels({ modelIds: new Set([modelId]), categoryIds, parentElementsPath }).pipe(
-      toArray(),
-      mergeMap((subModels) => this.getModelsVisibilityStatus({ modelIds: subModels })),
-    );
+    const subModelsVisibilityStatus = this.#props.idsProvider.subModeledElements
+      .getSubModels({ modelIds: new Set([modelId]), categoryIds, parentElementsPath })
+      .pipe(
+        toArray(),
+        mergeMap((subModels) => this.getModelsVisibilityStatus({ modelIds: subModels })),
+      );
 
     return merge(modelVisibilityStatus, subModelsVisibilityStatus).pipe(mergeVisibilityStatuses());
   }
@@ -435,13 +440,13 @@ export class BaseVisibilityHelper implements Disposable {
         return elementsOwnStatus;
       }
 
-      const subModelsVisibilityStatus = this.#props.baseIdsCache.hasSubModels({ modelId }).pipe(
+      const subModelsVisibilityStatus = this.#props.idsProvider.subModeledElements.hasSubModels({ modelId }).pipe(
         mergeMap((hasSubModels) => {
           if (!hasSubModels) {
             return EMPTY;
           }
           return fromWithRelease({ source: elementIds, releaseOnCount: 100 }).pipe(
-            mergeMap((elementId) => (computeOnlyOwnStatus?.(elementId) ? EMPTY : this.#props.baseIdsCache.getSubModels({ elementId }))),
+            mergeMap((elementId) => (computeOnlyOwnStatus?.(elementId) ? EMPTY : this.#props.idsProvider.subModeledElements.getSubModels({ elementId }))),
             toArray(),
             mergeMap((subModelsUnderElement) => this.getModelsVisibilityStatus({ modelIds: subModelsUnderElement })),
           );
@@ -507,7 +512,7 @@ export class BaseVisibilityHelper implements Disposable {
     }
     const descendantsCounts = fromWithRelease({ source: elementIds, releaseOnCount: 500 }).pipe(
       mergeMap((elementId) =>
-        props.computeOnlyOwnStatus?.(elementId) ? EMPTY : this.#props.baseIdsCache.getDescendantsCounts({ parentElementId: elementId, modelId }),
+        props.computeOnlyOwnStatus?.(elementId) ? EMPTY : this.#props.idsProvider.elements.getDescendantsCounts({ parentElementId: elementId, modelId }),
       ),
     );
     return this.getVisibilityFromGroupedDescendants({
@@ -529,7 +534,7 @@ export class BaseVisibilityHelper implements Disposable {
     parentElementsPath: ParentElementsPath;
     getElementsAccessor: ElementsAccessor;
   }): Observable<VisibilityStatus> {
-    return this.#props.baseIdsCache.categoryHasParentElements({ categoryId: props.categoryId }).pipe(
+    return this.#props.idsProvider.categories.hasParentElements({ categoryId: props.categoryId }).pipe(
       mergeMap((hasParentElements) => {
         if (!hasParentElements) {
           const categoryVisibility = this.getVisibleModelCategoryDirectVisibilityStatus({ modelId: props.modelId, categoryId: props.categoryId });
@@ -541,10 +546,10 @@ export class BaseVisibilityHelper implements Disposable {
             return of(categoryVisibility);
           }
         }
-        const parentElementIds = props.parentElementsPath.length > 0 ? props.parentElementsPath[props.parentElementsPath.length - 1].elementIds : [undefined];
+        const parentElementIds = ParentElementsPath.getLastParentIds(props.parentElementsPath) ?? [undefined];
         const descendantsCountsObs = from(parentElementIds).pipe(
           mergeMap((parentElementId) =>
-            this.#props.baseIdsCache.getDescendantsCounts({ modelId: props.modelId, categoryId: props.categoryId, parentElementId }),
+            this.#props.idsProvider.elements.getDescendantsCounts({ modelId: props.modelId, categoryId: props.categoryId, parentElementId }),
           ),
           reduce((acc, counts) => {
             for (const { categoryId, count } of counts) {
@@ -660,7 +665,7 @@ export class BaseVisibilityHelper implements Disposable {
       this.#props.viewport.clearPerModelCategoryOverrides({ modelIds });
       if (!on) {
         this.#props.viewport.changeModelDisplay({ modelIds, display: false });
-        return this.#props.baseIdsCache.getSubModels({ modelIds: Id64.toIdSet(modelIds) }).pipe(
+        return this.#props.idsProvider.subModeledElements.getSubModels({ modelIds: Id64.toIdSet(modelIds) }).pipe(
           toArray(),
           mergeMap((subModels) => this.changeModelsVisibilityStatus({ modelIds: subModels, on })),
         );
@@ -669,7 +674,10 @@ export class BaseVisibilityHelper implements Disposable {
       this.#props.viewport.changeModelDisplay({ modelIds, display: true });
       return from(Id64.iterable(modelIds)).pipe(
         mergeMap((modelId) =>
-          forkJoin({ categoryIds: this.#props.baseIdsCache.getCategories({ modelId, includeOnlyIfCategoryOfTopMostElement: true }), modelId: of(modelId) }),
+          forkJoin({
+            categoryIds: this.#props.idsProvider.categories.getCategoriesOfElements({ modelId, includeOnlyIfCategoryOfTopMostElement: true }),
+            modelId: of(modelId),
+          }),
         ),
         mergeMap(({ categoryIds, modelId }) => this.changeCategoriesVisibilityStatus({ categoryIds, modelId, on, parentElementsPath: [] })),
       );
@@ -692,7 +700,7 @@ export class BaseVisibilityHelper implements Disposable {
     categoriesToNotOverride?: Id64Set;
   }): Observable<void> {
     return forkJoin({
-      allModelCategories: this.#props.baseIdsCache.getCategories({ modelId }),
+      allModelCategories: this.#props.idsProvider.categories.getCategoriesOfElements({ modelId }),
       modelAlwaysDrawnElements: this.#alwaysAndNeverDrawnElements
         .getAlwaysAndNeverDrawnElementsAccessor({ modelId, setType: "always", elementCategoryPath: [] })
         .pipe(map(({ getAlwaysOrNeverDrawnElements }) => getAlwaysOrNeverDrawnElements())),
@@ -764,9 +772,7 @@ export class BaseVisibilityHelper implements Disposable {
 
       const categoryModelsObs = fromWithRelease({ source: categoryIds, releaseOnCount: 500 }).pipe(
         mergeMap((categoryId) =>
-          this.#props.baseIdsCache
-            .getModels({ categoryId, excludeSubModels: true, includeOnlyTopMostElementCategory: true })
-            .pipe(map((modelId) => ({ modelId, categoryId }))),
+          this.#props.idsProvider.models.getCategoryTopMostElementModels({ categoryId }).pipe(map((modelId) => ({ modelId, categoryId }))),
         ),
         reduce((acc, { modelId, categoryId }) => {
           const entry = getOrCreate({ map: acc, key: modelId, createFunc: () => new Set<CategoryId>() });
@@ -779,13 +785,21 @@ export class BaseVisibilityHelper implements Disposable {
 
       const changeSubModelsObs = categoryModelsObs.pipe(
         mergeMap(([modelId, modelCategories]) =>
-          forkJoin({ modelId: of(modelId), modelCategories: of(modelCategories), hasSubModels: this.#props.baseIdsCache.hasSubModels({ modelId }) }),
+          forkJoin({
+            modelId: of(modelId),
+            modelCategories: of(modelCategories),
+            hasSubModels: this.#props.idsProvider.subModeledElements.hasSubModels({ modelId }),
+          }),
         ),
         mergeMap(({ modelId, modelCategories, hasSubModels }) => {
           if (!hasSubModels) {
             return EMPTY;
           }
-          return this.#props.baseIdsCache.getSubModels({ modelIds: new Set([modelId]), categoryIds: modelCategories, parentElementsPath: [] });
+          return this.#props.idsProvider.subModeledElements.getSubModels({
+            modelIds: new Set([modelId]),
+            categoryIds: modelCategories,
+            parentElementsPath: [],
+          });
         }),
         toArray(),
         mergeMap((subModels) => this.changeModelsVisibilityStatus({ modelIds: subModels, on })),
@@ -841,7 +855,7 @@ export class BaseVisibilityHelper implements Disposable {
 
       const changeSubCategoriesObs = on
         ? fromWithRelease({ source: categoryIds, releaseOnCount: 200 }).pipe(
-            mergeMap((categoryId) => this.#props.baseIdsCache.getSubCategories({ categoryId })),
+            mergeMap((categoryId) => this.#props.idsProvider.subCategories.getSubCategories({ categoryId })),
             mergeAll(),
             releaseMainThreadOnItemsCount(200),
             map((subCategoryId) => {
@@ -955,12 +969,16 @@ export class BaseVisibilityHelper implements Disposable {
         }),
       );
 
-    const changeSubModelsObs = this.#props.baseIdsCache.hasSubModels({ modelId }).pipe(
+    const changeSubModelsObs = this.#props.idsProvider.subModeledElements.hasSubModels({ modelId }).pipe(
       mergeMap((hasSubModels) => {
         if (!hasSubModels) {
           return EMPTY;
         }
-        return this.#props.baseIdsCache.getSubModels({ categoryIds: Id64.toIdSet(categoryIds), modelIds: new Set([modelId]), parentElementsPath });
+        return this.#props.idsProvider.subModeledElements.getSubModels({
+          categoryIds: Id64.toIdSet(categoryIds),
+          modelIds: new Set([modelId]),
+          parentElementsPath,
+        });
       }),
       toArray(),
       mergeMap((subModels) => this.changeModelsVisibilityStatus({ modelIds: subModels, on })),
@@ -1053,14 +1071,14 @@ export class BaseVisibilityHelper implements Disposable {
             );
           }),
         ),
-        this.#props.baseIdsCache.hasSubModels({ modelId }).pipe(
+        this.#props.idsProvider.subModeledElements.hasSubModels({ modelId }).pipe(
           mergeMap((hasSubModels) => {
             if (!hasSubModels) {
               return EMPTY;
             }
             return fromWithRelease({ source: elementIds, releaseOnCount: 100 });
           }),
-          mergeMap((elementId) => this.#props.baseIdsCache.getSubModels({ elementId })),
+          mergeMap((elementId) => this.#props.idsProvider.subModeledElements.getSubModels({ elementId })),
           toArray(),
           mergeMap((subModelsUnderElement) => {
             if (subModelsUnderElement.length > 0) {
@@ -1092,15 +1110,14 @@ export class BaseVisibilityHelper implements Disposable {
     const source = subscribeAll({
       ids: props.elementIds,
       getObservable: (elementId) =>
-        props.ignoreDescendants?.(elementId) ? of([]) : this.#props.baseIdsCache.getDescendantsCounts({ parentElementId: elementId, modelId: props.modelId }),
-    });
+        props.ignoreDescendants?.(elementId) ? EMPTY : this.getScopedDescendantsCounts({ parentElementId: elementId, modelId: props.modelId }),
+    }).pipe(map(({ result }) => result));
     return this.collectDescendantElementsToChange({
       source,
       modelId: props.modelId,
       on: props.on,
       parentElementsPath: props.parentElementsPath,
       ignoreChildCategory: () => false,
-      getChildElementsScope: (sourceId) => ({ parentElementId: sourceId }),
     });
   }
 
@@ -1112,26 +1129,29 @@ export class BaseVisibilityHelper implements Disposable {
     parentElementsPath: ParentElementsPath;
   }): Observable<{ matchingDesiredState: Id64Set; notMatchingDesiredState: Id64Array }> {
     const categoryIdsSet = Id64.toIdSet(props.categoryIds);
+    const lastParentIds = ParentElementsPath.getLastParentIds(props.parentElementsPath);
+    const parentElementIds = lastParentIds ?? [undefined];
     const source = subscribeAll({
       ids: props.categoryIds,
       getObservable: (categoryId) =>
-        this.#props.baseIdsCache.categoryHasParentElements({ categoryId }).pipe(
-          mergeMap((hasParentElements) => {
-            if (!hasParentElements) {
-              return of([]);
-            }
-            return this.#props.baseIdsCache.getDescendantsCounts({ modelId: props.modelId, categoryId });
-          }),
+        this.#props.idsProvider.categories.hasParentElements({ categoryId }).pipe(
+          filter((hasParentElements) => hasParentElements),
+          mergeMap(() => from(parentElementIds)),
+          mergeMap((parentElementId) => this.getScopedDescendantsCounts({ modelId: props.modelId, categoryId, parentElementId })),
         ),
-    });
+    }).pipe(map(({ result }) => result));
     return this.collectDescendantElementsToChange({
       source,
       modelId: props.modelId,
       on: props.on,
       parentElementsPath: props.parentElementsPath,
+      categorySegment: lastParentIds !== undefined ? { categoryIds: props.categoryIds } : undefined,
       ignoreChildCategory: (childCategoryId) => categoryIdsSet.has(childCategoryId),
-      getChildElementsScope: (sourceId) => ({ categoryId: sourceId }),
     });
+  }
+
+  private getScopedDescendantsCounts(scope: DescendantElementsScope): Observable<ScopedDescendantsCounts> {
+    return this.#props.idsProvider.elements.getDescendantsCounts(scope).pipe(map((counts) => ({ scope, counts })));
   }
 
   /**
@@ -1143,20 +1163,20 @@ export class BaseVisibilityHelper implements Disposable {
    * 3. For non-matching categories: fetches all child element IDs (to be added to A/N drawn).
    */
   private collectDescendantElementsToChange(props: {
-    source: Observable<{ sourceId: Id64String; result: Array<{ categoryId: CategoryId; count: number }> }>;
+    source: Observable<ScopedDescendantsCounts>;
     modelId: Id64String;
     on: boolean;
     parentElementsPath: ParentElementsPath;
+    categorySegment?: ElementPathSegment;
     ignoreChildCategory: (childCategoryId: CategoryId) => boolean;
-    getChildElementsScope: (sourceId: Id64String) => { parentElementId: Id64String } | { categoryId: Id64String };
   }): Observable<{ matchingDesiredState: Id64Set; notMatchingDesiredState: Id64Array }> {
-    const { source, modelId, on, parentElementsPath, ignoreChildCategory, getChildElementsScope } = props;
+    const { source, modelId, on, parentElementsPath, categorySegment, ignoreChildCategory } = props;
     const getElementsAccessor = this.#createElementsAccessor({ modelId, elementCategoryPath: parentElementsPath });
     return source.pipe(
       reduce(
-        (acc, { sourceId, result: descendantsCounts }) => {
-          const nonMatchingCategoriesForSource = new Array<CategoryId>();
-          for (const { categoryId: childCategoryId } of descendantsCounts) {
+        (acc, { scope, counts }) => {
+          const nonMatchingCategoriesForScope = new Array<CategoryId>();
+          for (const { categoryId: childCategoryId } of counts) {
             if (ignoreChildCategory(childCategoryId)) {
               continue;
             }
@@ -1164,7 +1184,7 @@ export class BaseVisibilityHelper implements Disposable {
               continue;
             }
             if (acc.nonMatchingCategories.has(childCategoryId)) {
-              nonMatchingCategoriesForSource.push(childCategoryId);
+              nonMatchingCategoriesForScope.push(childCategoryId);
               continue;
             }
             const categoryMatchesDesiredState =
@@ -1173,37 +1193,31 @@ export class BaseVisibilityHelper implements Disposable {
               acc.matchingCategories.add(childCategoryId);
             } else {
               acc.nonMatchingCategories.add(childCategoryId);
-              nonMatchingCategoriesForSource.push(childCategoryId);
+              nonMatchingCategoriesForScope.push(childCategoryId);
             }
           }
-          if (nonMatchingCategoriesForSource.length > 0) {
-            acc.sourceWithNonMatchingCategories.push({ sourceId, categoryIds: nonMatchingCategoriesForSource });
+          if (nonMatchingCategoriesForScope.length > 0) {
+            acc.scopesWithNonMatchingCategories.push({ scope, categoryIds: nonMatchingCategoriesForScope });
           }
           return acc;
         },
         {
           matchingCategories: new Set<CategoryId>(),
           nonMatchingCategories: new Set<CategoryId>(),
-          sourceWithNonMatchingCategories: new Array<{ sourceId: Id64String; categoryIds: Id64Array }>(),
+          scopesWithNonMatchingCategories: new Array<{ scope: DescendantElementsScope; categoryIds: Id64Array }>(),
         },
       ),
-      mergeMap(({ matchingCategories, sourceWithNonMatchingCategories }) => {
+      mergeMap(({ matchingCategories, scopesWithNonMatchingCategories }) => {
         return forkJoin({
           matchingDesiredState:
             matchingCategories.size > 0
               ? getElementsAccessor(on ? "never" : "always").pipe(
-                  map(({ getAlwaysOrNeverDrawnElements }) => getAlwaysOrNeverDrawnElements()),
+                  map(({ getAlwaysOrNeverDrawnElements }) => getAlwaysOrNeverDrawnElements(categorySegment)),
                   map((groupedElements) => getElementsListMatchingCategories({ groupedElements, categories: matchingCategories })),
                 )
               : of(new Set<Id64String>()),
-          notMatchingDesiredState: from(sourceWithNonMatchingCategories).pipe(
-            mergeMap(({ sourceId, categoryIds }) =>
-              this.#props.baseIdsCache.getChildElements({
-                modelId,
-                childCategoryIds: categoryIds,
-                ...getChildElementsScope(sourceId),
-              }),
-            ),
+          notMatchingDesiredState: from(scopesWithNonMatchingCategories).pipe(
+            mergeMap(({ scope, categoryIds }) => this.#props.idsProvider.elements.getChildElements({ ...scope, childCategoryIds: categoryIds })),
             toArray(),
             map((childElements) => ([] as ElementId[]).concat(...childElements)),
             defaultIfEmpty([]),

@@ -3,6 +3,7 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
+import assert from "assert";
 import { test } from "@playwright/test";
 import { expandNode, locateNode, locateWidget, takeScreenshot } from "./utils.js";
 
@@ -144,6 +145,19 @@ export function definePropertyGridTestCases({ widgetName, supportsFavorites }: {
     const propertyWidget = await selectSingleElement(page);
 
     await propertyWidget.getByTitle("Is Private").click({ button: "right", position: { x: 5, y: 10 } });
+    await page.getByRole("menuitem", { name: supportsFavorites ? "Add to Favorite" : "Copy Text" }).waitFor();
+
+    await takeScreenshot(page, propertyWidget);
+  });
+
+  test("single element selected - context menu - near viewport edge", async ({ page }) => {
+    const propertyWidget = await selectSingleElement(page);
+
+    const widgetBox = await propertyWidget.boundingBox();
+    const propertyBox = await propertyWidget.getByTitle("Is Private").boundingBox();
+    assert(widgetBox && propertyBox);
+    // The widget is docked on the right, so this point is close to the viewport edge.
+    await page.mouse.click(widgetBox.x + widgetBox.width - 30, propertyBox.y + propertyBox.height / 2, { button: "right" });
     await page.getByRole("menuitem", { name: supportsFavorites ? "Add to Favorite" : "Copy Text" }).waitFor();
 
     await takeScreenshot(page, propertyWidget);

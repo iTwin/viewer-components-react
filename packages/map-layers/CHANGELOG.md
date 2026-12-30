@@ -1,5 +1,11 @@
 # Change Log - @itwin/map-layers
 
+## 7.1.1
+
+### Patch Changes
+
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
 ## 7.1.0
 
 ### Minor Changes

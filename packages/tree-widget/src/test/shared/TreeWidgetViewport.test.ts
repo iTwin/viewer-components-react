@@ -106,6 +106,33 @@ describe("TreeWidgetViewport", () => {
     expect(onChangeListener).toHaveBeenCalledWith("override");
     vi.clearAllMocks();
   });
+
+  it("does not modify sets passed to `setNeverDrawn` and `setAlwaysDrawn`", async () => {
+    await using buildIModelResult = await buildIModel(async (imodel) =>
+      withEditTxn(imodel, (txn) => {
+        const model = insertPhysicalModelWithPartition({ txn, codeValue: "TestPhysicalModel" });
+        const category = insertSpatialCategory({ txn, codeValue: "SpatialCategory1" });
+        const element = insertPhysicalElement({ txn, modelId: model.id, categoryId: category.id });
+        return { model, category, element };
+      }),
+    );
+    const { imodelConnection, ...keys } = buildIModelResult;
+    using viewport = await createViewport({
+      iModelConnection: imodelConnection,
+      testData: { models: [keys.model.id], categories: [keys.category.id] },
+    });
+    const treeWidgetViewport = createTreeWidgetViewport(viewport);
+    const neverDrawn = new Set([keys.element.id]);
+    const alwaysDrawn = new Set([keys.element.id]);
+
+    treeWidgetViewport.setNeverDrawn({ elementIds: neverDrawn });
+    treeWidgetViewport.setAlwaysDrawn({ elementIds: alwaysDrawn });
+    treeWidgetViewport.clearNeverDrawn();
+    treeWidgetViewport.clearAlwaysDrawn();
+
+    expect(neverDrawn).toEqual(new Set([keys.element.id]));
+    expect(alwaysDrawn).toEqual(new Set([keys.element.id]));
+  });
 });
 
 async function createViewport({

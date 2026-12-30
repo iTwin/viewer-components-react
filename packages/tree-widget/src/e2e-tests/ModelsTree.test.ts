@@ -15,6 +15,7 @@ import {
   selectTree,
   selectValueInDialog,
   takeScreenshot,
+  waitForResolvedVisibility,
 } from "./utils.js";
 
 import type { Locator } from "@playwright/test";
@@ -25,7 +26,7 @@ test.describe("Models tree", () => {
   test.beforeEach(async ({ page, baseURL }) => {
     treeWidget = await initTreeWidgetTest({ page, baseURL });
     await selectTree(treeWidget, "Models");
-    await locateNode(treeWidget, "ProcessPhysicalModel").getByRole("button", { name: "Determining visibility..." }).waitFor({ state: "detached" });
+    await waitForResolvedVisibility(locateNode(treeWidget, "ProcessPhysicalModel"));
   });
 
   test("disabled selection", async ({ page }) => {
@@ -53,8 +54,7 @@ test.describe("Models tree", () => {
   });
 
   test("initial tree", async ({ page }) => {
-    // wait for element to be visible in the tree
-    await locateNode(treeWidget, "ProcessPhysicalModel").getByRole("button", { name: "Determining visibility..." }).waitFor({ state: "detached" });
+    await waitForResolvedVisibility(locateNode(treeWidget, "ProcessPhysicalModel"));
     await takeScreenshot(page, treeWidget);
   });
 
@@ -65,17 +65,18 @@ test.describe("Models tree", () => {
     const pipeSupportNode = locateNode(treeWidget, "PipeSupport");
     await expandNode(page, pipeSupportNode);
 
-    const hangerRodNode = locateNode(treeWidget, "Hanger Rod");
+    const hangerRodNode = locateNode(treeWidget, "Hanger Rod", 3);
     await expandNode(page, hangerRodNode);
 
-    // wait for node children to be visible/loaded
-    await locateNode(treeWidget, "Hanger Rod [4-2UH]").waitFor();
+    // Wait for the expanded branch to show its resolved visibility actions.
+    await waitForResolvedVisibility(pipeSupportNode);
+    await waitForResolvedVisibility(hangerRodNode);
+    await waitForResolvedVisibility(locateNode(treeWidget, "Hanger Rod [4-2UH]"));
     await takeScreenshot(page, treeWidget);
   });
 
   test("selected node", async ({ page }) => {
     const node = locateNode(treeWidget, "ProcessPhysicalModel");
-    await node.getByRole("button", { name: "Determining visibility..." }).waitFor({ state: "detached" });
     await node.click();
 
     // wait for node to become selected
@@ -97,8 +98,8 @@ test.describe("Models tree", () => {
 
     await page.getByRole("button", { name: "Apply" }).click();
 
-    // wait for filtered children to appear
-    await locateNode(treeWidget, "PipeSupport").waitFor();
+    // Wait for the filtered result and its visibility status.
+    await waitForResolvedVisibility(locateNode(treeWidget, "PipeSupport"));
 
     await takeScreenshot(page, treeWidget, { resetScroll: true });
   });
@@ -126,8 +127,8 @@ test.describe("Models tree", () => {
     await treeWidget.getByRole("button", { name: "Search the tree" }).click();
     await treeWidget.getByPlaceholder("Search...").fill("[4-1F5]");
 
-    // wait for node to be found
-    await treeWidget.getByText(`E-104B-TOP [4-1F5]`).waitFor();
+    // Wait for the search result and its visibility status.
+    await waitForResolvedVisibility(locateNode(treeWidget, "E-104B-TOP [4-1F5]"));
     await takeScreenshot(page, treeWidget);
   });
 
@@ -164,11 +165,12 @@ test.describe("Models tree", () => {
 
     // enable instances focus and select a node
     await page.getByRole("button", { name: "Enable Instance Focus" }).click();
-    const pipeSupportNode = locateNode(treeWidget, "PipeSupport");
+    const pipeSupportNode = locateNode(treeWidget, "PipeSupport", 2);
     await pipeSupportNode.click();
 
     // wait for non selected node to no longer be visible
     await locateNode(treeWidget, "Structure").waitFor({ state: "hidden" });
+    await waitForResolvedVisibility(pipeSupportNode);
     await takeScreenshot(page, treeWidget);
   });
 
@@ -236,7 +238,7 @@ test.describe("Models tree", () => {
     await selectValueInDialog(page, "PipeSupport");
 
     await page.getByRole("button", { name: "Apply" }).click();
-    await locateNode(treeWidget, "PipeSupport").waitFor();
+    await waitForResolvedVisibility(locateNode(treeWidget, "PipeSupport"));
 
     await takeScreenshot(page, node, { resetScroll: true, boundingComponent: treeContainer, expandBy: { top: 10, bottom: 10 } });
   });

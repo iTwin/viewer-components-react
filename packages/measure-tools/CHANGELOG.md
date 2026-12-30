@@ -1,5 +1,11 @@
 # Change Log - @itwin/measure-tools-react
 
+## 0.34.1
+
+### Patch Changes
+
+- [#1907](https://github.com/iTwin/viewer-components-react/pull/1907): Publish via npm trusted publishing (OIDC); no functional changes.
+
 ## 0.34.0
 
 ### Minor Changes

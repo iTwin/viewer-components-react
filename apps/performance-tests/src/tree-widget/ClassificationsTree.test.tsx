@@ -7,10 +7,10 @@ import { describe, expect } from "vitest";
 import { createIModelHierarchyProvider } from "@itwin/presentation-hierarchies";
 import { ClassificationsTreeNode, useClassificationsTree } from "@itwin/tree-widget-react";
 import {
-  BaseIdsCache,
   ClassificationsTreeDefinition,
-  ClassificationsTreeIdsCache,
+  createClassificationsTreeIdsProvider,
   createClassificationsTreeVisibilityHandler,
+  createSharedIdsProvider,
   SharedTreeContextProvider,
 } from "@itwin/tree-widget-react/internal";
 import { act, renderHook } from "@testing-library/react";
@@ -142,21 +142,17 @@ describe("classifications tree", () => {
           ...testData,
         });
         const hierarchyConfig = { rootClassificationSystemCode, elements: { excludedClasses: excludedElementClassNames } };
-        const baseIdsCache = new BaseIdsCache({
-          queryExecutor: imodelAccess,
+        const sharedIdsProvider = createSharedIdsProvider({
+          imodelAccess,
           elementClassName: "BisCore.GeometricElement3d",
-          type: "3d",
           excludedElementClassNames: hierarchyConfig.elements.excludedClasses,
+          perspective: "3d",
         });
-        const idsCache = new ClassificationsTreeIdsCache({
-          queryExecutor: imodelAccess,
-          hierarchyConfig,
-          baseIdsCache,
-        });
-        const handler = createClassificationsTreeVisibilityHandler({ imodelAccess, idsCache, viewport });
+        const idsProvider = createClassificationsTreeIdsProvider({ imodelAccess, hierarchyConfig, sharedIdsProvider });
+        const handler = createClassificationsTreeVisibilityHandler({ imodelAccess, idsProvider, viewport });
         const provider = createIModelHierarchyProvider({
           hierarchyDefinition: new ClassificationsTreeDefinition({
-            getIdsCache: () => idsCache,
+            idsProvider,
             imodelAccess,
             hierarchyConfig,
           }),
