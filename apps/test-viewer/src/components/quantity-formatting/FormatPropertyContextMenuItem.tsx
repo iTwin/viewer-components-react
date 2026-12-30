@@ -1,13 +1,15 @@
-import React, { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { UiFramework } from "@itwin/appui-react";
 import { IModelApp } from "@itwin/core-frontend";
 import { Button, Modal, ModalButtonBar, ModalContent } from "@itwin/itwinui-react";
 import { PropertyGridContextMenuItem } from "@itwin/property-grid-react";
+import { PropertyGridContextMenuItem as PropertyGridContextMenuItemNext } from "@itwin/property-grid-react/next";
 import { QuantityFormatPanel } from "@itwin/quantity-formatting-react";
 import { FormatManager } from "./FormatManager";
 
 import type { FormatDefinition } from "@itwin/core-quantity";
 import type { DefaultContextMenuItemProps } from "@itwin/property-grid-react";
+import type { PropertyContextMenuItemProps as PropertyContextMenuItemPropsNext } from "@itwin/property-grid-react/next";
 
 export function CustomizeFormatPropertyContextMenuItem({ record }: DefaultContextMenuItemProps): React.JSX.Element | null {
   const defaultAction = async (): Promise<void> => {
@@ -34,6 +36,26 @@ export function CustomizeFormatPropertyContextMenuItem({ record }: DefaultContex
     >
       {"Customize Property's Formatting"}
     </PropertyGridContextMenuItem>
+  );
+}
+
+export function CustomizeFormatPropertyContextMenuItemNext({ field }: PropertyContextMenuItemPropsNext): React.JSX.Element | null {
+  const kindOfQuantity = field.type.kind === "primitive" ? field.type.kindOfQuantity : undefined;
+  if (!kindOfQuantity) {
+    return null;
+  }
+
+  return (
+    <PropertyGridContextMenuItemNext
+      id="customize-property-format"
+      onSelect={async () => {
+        const formatDefinition = await IModelApp.formatsProvider.getFormat(kindOfQuantity);
+        formatDefinition &&
+          UiFramework.dialogs.modal.open(<QuantityFormatPanelDialogWithoutFormatSelector formatDefinition={formatDefinition} formatKey={kindOfQuantity} />);
+      }}
+    >
+      {"Customize Property's Formatting"}
+    </PropertyGridContextMenuItemNext>
   );
 }
 

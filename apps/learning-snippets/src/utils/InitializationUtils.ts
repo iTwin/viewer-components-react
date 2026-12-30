@@ -16,6 +16,7 @@ export async function initializeLearningSnippetsTests() {
     testOutputDir: path.join(path.dirname(url.fileURLToPath(import.meta.url)), "..", "..", "lib", "test", "out", `${process.pid}`),
     backendProps: {
       caching: {
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         hierarchies: {
           // eslint-disable-next-line @typescript-eslint/no-deprecated
           mode: HierarchyCacheMode.Memory,

@@ -23,6 +23,7 @@ import {
   RemoveFavoritePropertyContextMenuItem,
   ShowHideEmptyValuesSettingsMenuItem,
 } from "@itwin/property-grid-react";
+import * as PropertyGridNext from "@itwin/property-grid-react/next";
 import {
   CategoriesTreeComponent,
   ClassificationsTreeComponent,
@@ -35,7 +36,10 @@ import {
 } from "@itwin/tree-widget-react";
 import { CustomClassificationsTree } from "./components/custom-classifications-tree/CustomClassificationsTree";
 import { createLayersUiProvider, initializeLayers } from "./components/LayersWidget";
-import { CustomizeFormatPropertyContextMenuItem } from "./components/quantity-formatting/FormatPropertyContextMenuItem";
+import {
+  CustomizeFormatPropertyContextMenuItem,
+  CustomizeFormatPropertyContextMenuItemNext,
+} from "./components/quantity-formatting/FormatPropertyContextMenuItem";
 import { useViewerOptionsContext } from "./components/ViewerOptions";
 import { unifiedSelectionStorage } from "./SelectionStorage";
 
@@ -235,6 +239,41 @@ const configuredUiItems = new Map<string, UiItem>([
                   return true;
                 },
               }),
+            ];
+          },
+        },
+      ],
+    },
+  ],
+  [
+    // property grid built on `@itwin/presentation-content`, for comparing it with the `property-grid` one
+    "property-grid-new",
+    {
+      initialize: async () => PropertyGridManager.initialize(),
+      createUiItemsProviders: () => [
+        {
+          id: "PropertyGridNewUIProvider",
+          getWidgets: () => {
+            return [
+              {
+                ...PropertyGridNext.createPropertyGrid({
+                  autoExpandChildCategories: true,
+                  ancestorsNavigationControls: (props) => <PropertyGridNext.AncestorsNavigationControls {...props} />,
+                  contextMenuItems: [
+                    (props) => <PropertyGridNext.CopyPropertyTextContextMenuItem {...props} />,
+                    (props) => <CustomizeFormatPropertyContextMenuItemNext {...props} />,
+                  ],
+                  settingsMenuItems: [(props) => <PropertyGridNext.ShowHideEmptyValuesSettingsMenuItem {...props} persist={true} />],
+                  onPerformanceMeasured: (feature, elapsedTime) => {
+                    console.log(`PropertyGrid (next) [${feature}] took ${elapsedTime} ms`);
+                  },
+                  onFeatureUsed: (feature) => {
+                    console.log(`PropertyGrid (next) [${feature}] used`);
+                  },
+                  selectionStorage: unifiedSelectionStorage,
+                }),
+                label: "Properties (new)",
+              },
             ];
           },
         },

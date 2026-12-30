@@ -49,5 +49,15 @@
       "label": "Show Empty Values",
       "description": "Show properties with empty values"
     }
+  },
+  "content": {
+    "selected-items": "Selected Item(s)",
+    "multiple-items": "Multiple items",
+    "bis-core": {
+      "source-information": "Source Information",
+      "model-source": "Model Source",
+      "secondary-sources": "Secondary Sources",
+      "document-link": "Document Link"
+    }
   }
 }

@@ -4,22 +4,17 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { StandardNodeTypes } from "@itwin/presentation-common";
 import { Selectables, TRANSIENT_ELEMENT_CLASSNAME } from "@itwin/unified-selection";
 import { useInstanceSelection } from "../../property-grid-react/hooks/UseInstanceSelection.js";
 import { TelemetryContextProvider } from "../../property-grid-react/hooks/UseTelemetryContext.js";
 import { act, createResolvablePromise, renderHook, stubSelectionStorage, waitFor } from "../TestUtils.js";
 
-import type { IModelConnection } from "@itwin/core-frontend";
-import type { ECInstancesNodeKey, InstanceKey } from "@itwin/presentation-common";
-import type { EventArgs } from "@itwin/presentation-shared";
-import type { Selectable, SelectableInstanceKey } from "@itwin/unified-selection";
+import type { InstanceKey } from "@itwin/presentation-shared";
+import type { Selectable, SelectableInstanceKey, StorageSelectionChangeEventArgs } from "@itwin/unified-selection";
 
 describe("useInstanceSelection", () => {
-  const imodel = {
-    key: "test-imodel",
-  } as IModelConnection;
-  const getParentInstanceKeyStub = vi.fn<(key: SelectableInstanceKey) => Promise<SelectableInstanceKey | undefined>>();
+  const imodelKey = "test-imodel";
+  const getParentInstanceKeyStub = vi.fn<(key: InstanceKey) => Promise<SelectableInstanceKey | undefined>>();
 
   const parentKey: InstanceKey = { id: "0x1", className: "TestSchema.TestClass" };
   const childKey: InstanceKey = { id: "0x2", className: "TestSchema.TestClass" };
@@ -56,19 +51,17 @@ describe("useInstanceSelection", () => {
     selectionStorage.getSelection.mockReset();
     selectionStorage.getSelection.mockReturnValue(Selectables.create(keys));
   }
-  function triggerSelectionChange(props?: Pick<Partial<EventArgs<typeof selectionStorage.selectionChangeEvent>>, "source">) {
-    selectionStorage.selectionChangeEvent.raiseEvent({ source: "TestSource", imodelKey: imodel.key, ...props } as EventArgs<
-      typeof selectionStorage.selectionChangeEvent
-    >);
+  function triggerSelectionChange(props?: Pick<Partial<StorageSelectionChangeEventArgs>, "source">) {
+    selectionStorage.selectionChangeEvent.raiseEvent({ source: "TestSource", imodelKey, ...props } as StorageSelectionChangeEventArgs);
   }
   function assertReplaceNotCalled() {
     expect(selectionStorage.replaceSelection).not.toHaveBeenCalled();
   }
   function assertReplaceCalledWithKeys(keys: InstanceKey[]) {
-    expect(selectionStorage.replaceSelection).toHaveBeenCalledWith({ source: "Property Grid", imodelKey: imodel.key, selectables: keys, level: 0 });
+    expect(selectionStorage.replaceSelection).toHaveBeenCalledWith({ source: "Property Grid", imodelKey, selectables: keys, level: 0 });
   }
   function getProps() {
-    return { imodel, selectionStorage, getParentInstanceKey: getParentInstanceKeyStub };
+    return { imodelAccess: { imodelKey, createQueryReader: vi.fn() }, selectionStorage, getParentInstanceKey: getParentInstanceKeyStub };
   }
 
   it("returns selected instance keys", async () => {
@@ -81,15 +74,8 @@ describe("useInstanceSelection", () => {
     });
   });
 
-  it("returns instance keys from instance nodes", async () => {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const key: ECInstancesNodeKey = {
-      // eslint-disable-next-line @typescript-eslint/no-deprecated
-      type: StandardNodeTypes.ECInstancesNode,
-      instanceKeys: [noParentKey],
-      pathFromRoot: [],
-      version: 2,
-    };
+  it("returns instance keys from custom selectables", async () => {
+    const key = { instanceKeys: [noParentKey] };
     await setupSelection([
       {
         identifier: "instances node key",
@@ -108,7 +94,7 @@ describe("useInstanceSelection", () => {
   });
 
   it("ignores transient instance keys", async () => {
-    const transientKey: InstanceKey = { id: "0xffffff0000000001", className: TRANSIENT_ELEMENT_CLASSNAME };
+    const transientKey: SelectableInstanceKey = { id: "0xffffff0000000001", className: TRANSIENT_ELEMENT_CLASSNAME };
     await setupSelection([noParentKey, transientKey]);
     const { result } = renderHook(useInstanceSelection, { initialProps: getProps() });
 
@@ -355,7 +341,7 @@ describe("useInstanceSelection", () => {
         <TelemetryContextProvider onFeatureUsed={onFeatureUsedSpy}>{children}</TelemetryContextProvider>
       );
       const { result } = renderHook(useInstanceSelection, {
-        initialProps: { imodel, selectionStorage, getParentInstanceKey: getParentInstanceKeyStub },
+        initialProps: getProps(),
         wrapper,
       });
 

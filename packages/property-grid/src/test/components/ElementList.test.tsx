@@ -10,29 +10,33 @@ import { PropertyGridManager } from "../../property-grid-react/PropertyGridManag
 import { act, createResolvablePromise, fireEvent, render, waitFor } from "../TestUtils.js";
 import { stubInstanceLabelQueries } from "./StubInstanceLabelQueries.js";
 
-import type { IModelConnection } from "@itwin/core-frontend";
 import type { InstanceKey } from "@itwin/presentation-common";
 import type * as interop from "@itwin/presentation-core-interop";
 import type * as shared from "@itwin/presentation-shared";
+import type { ElementListProps } from "../../property-grid-react/components/ElementList.js";
 import type { LabeledInstanceKey } from "./StubInstanceLabelQueries.js";
 
 const FIRST_PAGE = { offset: 0, limit: 100 };
 
 vi.mock("@itwin/presentation-core-interop", async (importOriginal) => {
   const actual = await importOriginal<typeof interop>();
-  return { ...actual, createECSqlQueryExecutor: vi.fn(actual.createECSqlQueryExecutor) };
+  return {
+    ...actual,
+    createECSqlQueryExecutor: vi.fn(actual.createECSqlQueryExecutor),
+    // the stub iModel has no schemas, so treat all classes as unrelated
+    createECSchemaProvider: () => ({ classDerivesFrom: async () => false }) as unknown as ReturnType<typeof actual.createECSchemaProvider>,
+  };
 });
 vi.mock("@itwin/presentation-shared", async (importOriginal) => {
   const actual = await importOriginal<typeof shared>();
   return {
     ...actual,
     createBisInstanceLabelSelectClauseFactory: vi.fn(actual.createBisInstanceLabelSelectClauseFactory),
-    createCachingECClassHierarchyInspector: () => ({ classDerivesFrom: async () => false }),
   };
 });
 
 describe("<ElementList />", () => {
-  const imodel = {} as IModelConnection;
+  let imodelAccess: ElementListProps["imodelAccess"];
   const buildLabel = (key: InstanceKey) => `${normalizeFullClassName(key.className)}-${key.id}`;
   const buildPage = async (keys: InstanceKey[], page: { offset: number; limit: number }) => {
     const sorted = keys
@@ -48,6 +52,7 @@ describe("<ElementList />", () => {
     vi.spyOn(PropertyGridManager, "translate").mockImplementation((key) => key);
     getLabelsStub = vi.fn();
     createQueryReader = stubInstanceLabelQueries(getLabelsStub);
+    imodelAccess = { createQueryReader, classDerivesFrom: async () => false } as unknown as ElementListProps["imodelAccess"];
   });
 
   it("renders elements in the order returned by the query", async () => {
@@ -60,12 +65,10 @@ describe("<ElementList />", () => {
     const expectedLabels = instanceKeys.map(buildLabel).sort();
     getLabelsStub.mockResolvedValue(await buildPage(instanceKeys, FIRST_PAGE));
 
-    const { findAllByRole } = render(<ElementList imodel={imodel} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />);
+    const { getAllByRole } = render(<ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />);
 
-    const listItems = await findAllByRole("listitem");
-    listItems.forEach((item, index) => {
-      expect(item.textContent).toBe(expectedLabels[index]);
-    });
+    // list items are rendered as skeletons until labels load
+    await waitFor(() => expect(getAllByRole("listitem").map((item) => item.textContent)).toEqual(expectedLabels));
     expect(getLabelsStub).toHaveBeenCalledWith(FIRST_PAGE);
     expect(createQueryReader.mock.calls[0][0].ecsql).toContain("ORDER BY LOWER(sortLabel), className, id");
   });
@@ -74,14 +77,16 @@ describe("<ElementList />", () => {
     const firstRequest = createResolvablePromise<LabeledInstanceKey[]>();
     getLabelsStub.mockImplementation(async () => firstRequest.promise);
     const firstInstanceKeys = [{ id: "0x1", className: "Schema:Class" }];
-    const { rerender, queryByText, getByText } = render(<ElementList imodel={imodel} instanceKeys={firstInstanceKeys} onBack={() => {}} onSelect={() => {}} />);
+    const { rerender, queryByText, getByText } = render(
+      <ElementList imodelAccess={imodelAccess} instanceKeys={firstInstanceKeys} onBack={() => {}} onSelect={() => {}} />,
+    );
     await waitFor(() => expect(getLabelsStub).toHaveBeenCalled());
 
     // start a newer load before the first one resolves
     const secondRequest = createResolvablePromise<LabeledInstanceKey[]>();
     getLabelsStub.mockImplementation(async () => secondRequest.promise);
     const secondInstanceKeys = [{ id: "0x2", className: "Schema:Class" }];
-    rerender(<ElementList imodel={imodel} instanceKeys={secondInstanceKeys} onBack={() => {}} onSelect={() => {}} />);
+    rerender(<ElementList imodelAccess={imodelAccess} instanceKeys={secondInstanceKeys} onBack={() => {}} onSelect={() => {}} />);
 
     // resolve the newer load first and make sure it is rendered
     await act(async () => {
@@ -100,14 +105,29 @@ describe("<ElementList />", () => {
   it("clears loaded rows when the selection becomes empty without querying", async () => {
     const instanceKeys = [{ id: "0x1", className: "Schema:Class" }];
     getLabelsStub.mockResolvedValue(await buildPage(instanceKeys, FIRST_PAGE));
-    const { findByText, rerender, queryAllByRole } = render(<ElementList imodel={imodel} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />);
+    const { findByText, rerender, queryAllByRole } = render(
+      <ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />,
+    );
     await findByText(buildLabel(instanceKeys[0]));
     getLabelsStub.mockClear();
 
-    rerender(<ElementList imodel={imodel} instanceKeys={[]} onBack={() => {}} onSelect={() => {}} />);
+    rerender(<ElementList imodelAccess={imodelAccess} instanceKeys={[]} onBack={() => {}} onSelect={() => {}} />);
 
     await waitFor(() => expect(queryAllByRole("listitem")).toHaveLength(0));
     expect(getLabelsStub).not.toHaveBeenCalled();
+  });
+
+  it("loads labels again when labels factory changes", async () => {
+    const instanceKeys = [{ id: "0x1", className: "Schema:Class" }];
+    getLabelsStub.mockResolvedValue(await buildPage(instanceKeys, FIRST_PAGE));
+    const { findByText, rerender } = render(<ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />);
+    await findByText(buildLabel(instanceKeys[0]));
+
+    const getLabelsFactory: ElementListProps["getLabelsFactory"] = async () => ({ createSelectClause: async () => "NULL" });
+    rerender(<ElementList imodelAccess={imodelAccess} getLabelsFactory={getLabelsFactory} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />);
+
+    await waitFor(() => expect(getLabelsStub).toHaveBeenCalledTimes(2));
+    await findByText(buildLabel(instanceKeys[0]));
   });
 
   it("invokes `onSelect` when item is clicked", async () => {
@@ -118,7 +138,7 @@ describe("<ElementList />", () => {
     const onSelectSpy = vi.fn();
     getLabelsStub.mockResolvedValue(await buildPage(instanceKeys, FIRST_PAGE));
 
-    const { getByText, user } = render(<ElementList imodel={imodel} instanceKeys={instanceKeys} onBack={() => {}} onSelect={onSelectSpy} />);
+    const { getByText, user } = render(<ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={() => {}} onSelect={onSelectSpy} />);
 
     // wait for element to be rendered
     const item = await waitFor(() => getByText(expectedLabels[2]));
@@ -136,7 +156,9 @@ describe("<ElementList />", () => {
     const onBackSpy = vi.fn();
     getLabelsStub.mockResolvedValue(await buildPage(instanceKeys, FIRST_PAGE));
 
-    const { getByText, getByRole, user } = render(<ElementList imodel={imodel} instanceKeys={instanceKeys} onBack={onBackSpy} onSelect={() => {}} />);
+    const { getByText, getByRole, user } = render(
+      <ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={onBackSpy} onSelect={() => {}} />,
+    );
 
     // wait for element to be rendered
     await waitFor(() => getByText(expectedLabels[2]));
@@ -159,9 +181,12 @@ describe("<ElementList />", () => {
     it("appends skeletons for the next page when scrolled near the end of the loaded rows", async () => {
       const next = createResolvablePromise<LabeledInstanceKey[]>();
       getLabelsStub.mockImplementation(async (page) => (page.offset === 100 ? next.promise : buildPage(instanceKeys, page)));
-      const { container, getByRole, findByText } = render(<ElementList imodel={imodel} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />, {
-        disableStrictMode: true,
-      });
+      const { container, getByRole, findByText } = render(
+        <ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />,
+        {
+          disableStrictMode: true,
+        },
+      );
       await findByText(buildLabel(instanceKeys[0]));
       expect(getLabelsStub).toHaveBeenCalledOnce();
       expect(getLabelsStub.mock.calls[0][0]).toEqual(FIRST_PAGE);
@@ -188,7 +213,7 @@ describe("<ElementList />", () => {
     it("shows skeletons while the first page loads", async () => {
       const first = createResolvablePromise<LabeledInstanceKey[]>();
       getLabelsStub.mockImplementation(async () => first.promise);
-      const { container, findByText } = render(<ElementList imodel={imodel} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />, {
+      const { container, findByText } = render(<ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />, {
         disableStrictMode: true,
       });
       await waitFor(() => expect(container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThan(0));
@@ -201,7 +226,7 @@ describe("<ElementList />", () => {
     it("loads following pages as the user keeps scrolling", async () => {
       const manyKeys = Array.from({ length: 250 }, (_, index) => ({ id: `0x${String(index + 1).padStart(3, "0")}`, className: "TestSchema.TestClass" }));
       getLabelsStub.mockImplementation(async (page) => buildPage(manyKeys, page));
-      const { getByRole, findByText } = render(<ElementList imodel={imodel} instanceKeys={manyKeys} onBack={() => {}} onSelect={() => {}} />, {
+      const { getByRole, findByText } = render(<ElementList imodelAccess={imodelAccess} instanceKeys={manyKeys} onBack={() => {}} onSelect={() => {}} />, {
         disableStrictMode: true,
       });
       await findByText(buildLabel(manyKeys[0]));
@@ -224,7 +249,7 @@ describe("<ElementList />", () => {
     it("does not request another page when the loaded count matches the selection count", async () => {
       const selection = instanceKeys.slice(0, 100);
       getLabelsStub.mockImplementation(async (page) => buildPage(selection, page));
-      const { getByRole, findByText } = render(<ElementList imodel={imodel} instanceKeys={selection} onBack={() => {}} onSelect={() => {}} />, {
+      const { getByRole, findByText } = render(<ElementList imodelAccess={imodelAccess} instanceKeys={selection} onBack={() => {}} onSelect={() => {}} />, {
         disableStrictMode: true,
       });
       await findByText(buildLabel(selection[0]));
@@ -241,7 +266,7 @@ describe("<ElementList />", () => {
       const duplicate = { ...key, className: "TestSchema:TestClass" };
       const selection = [key, otherClass, duplicate];
       getLabelsStub.mockImplementation(async (page) => buildPage([duplicate, otherClass], page));
-      const { findByText, findAllByRole } = render(<ElementList imodel={imodel} instanceKeys={selection} onBack={() => {}} onSelect={() => {}} />, {
+      const { findByText, findAllByRole } = render(<ElementList imodelAccess={imodelAccess} instanceKeys={selection} onBack={() => {}} onSelect={() => {}} />, {
         disableStrictMode: true,
       });
 
@@ -264,9 +289,12 @@ describe("<ElementList />", () => {
       getLabelsStub.mockImplementation(async (page) =>
         page.offset === 100 ? second.promise : page.offset === 200 ? third.promise : buildPage(manyKeys, page),
       );
-      const { container, getByRole, findByText } = render(<ElementList imodel={imodel} instanceKeys={manyKeys} onBack={() => {}} onSelect={() => {}} />, {
-        disableStrictMode: true,
-      });
+      const { container, getByRole, findByText } = render(
+        <ElementList imodelAccess={imodelAccess} instanceKeys={manyKeys} onBack={() => {}} onSelect={() => {}} />,
+        {
+          disableStrictMode: true,
+        },
+      );
       await findByText(buildLabel(manyKeys[0]));
       const initialRequests = getLabelsStub.mock.calls.length;
 
@@ -294,9 +322,12 @@ describe("<ElementList />", () => {
       const manyKeys = Array.from({ length: 250 }, (_, index) => ({ id: `0x${String(index + 1).padStart(3, "0")}`, className: "TestSchema.TestClass" }));
       const second = createResolvablePromise<LabeledInstanceKey[]>();
       getLabelsStub.mockImplementation(async (page) => (page.offset === 100 ? second.promise : buildPage(manyKeys, page)));
-      const { container, getByRole, findByText } = render(<ElementList imodel={imodel} instanceKeys={manyKeys} onBack={() => {}} onSelect={() => {}} />, {
-        disableStrictMode: true,
-      });
+      const { container, getByRole, findByText } = render(
+        <ElementList imodelAccess={imodelAccess} instanceKeys={manyKeys} onBack={() => {}} onSelect={() => {}} />,
+        {
+          disableStrictMode: true,
+        },
+      );
       await findByText(buildLabel(manyKeys[0]));
       fireEvent.scroll(getByRole("list"), { target: { scrollTop: 2300 } });
       await waitFor(() => expect(getLabelsStub).toHaveBeenLastCalledWith({ offset: 100, limit: 100 }));
@@ -317,7 +348,7 @@ describe("<ElementList />", () => {
       const next = createResolvablePromise<LabeledInstanceKey[]>();
       getLabelsStub.mockImplementation(async (page) => (page.offset === 100 ? next.promise : buildPage(instanceKeys, page)));
       const { getByRole, findByText, queryByText, rerender } = render(
-        <ElementList imodel={imodel} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />,
+        <ElementList imodelAccess={imodelAccess} instanceKeys={instanceKeys} onBack={() => {}} onSelect={() => {}} />,
         { disableStrictMode: true },
       );
       await findByText(buildLabel(instanceKeys[0]));
@@ -326,7 +357,7 @@ describe("<ElementList />", () => {
 
       const selection = [{ className: "TestSchema.NewSelection", id: "0x1" }];
       getLabelsStub.mockImplementation(async (page) => buildPage(selection, page));
-      rerender(<ElementList imodel={imodel} instanceKeys={selection} onBack={() => {}} onSelect={() => {}} />);
+      rerender(<ElementList imodelAccess={imodelAccess} instanceKeys={selection} onBack={() => {}} onSelect={() => {}} />);
       await findByText(buildLabel(selection[0]));
       expect(getByRole("list").scrollTop).toBe(0);
       expect(getLabelsStub).toHaveBeenLastCalledWith(FIRST_PAGE);

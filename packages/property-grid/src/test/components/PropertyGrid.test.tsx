@@ -51,7 +51,7 @@ describe("<PropertyGrid />", () => {
   it("renders info message when too many elements selected", async () => {
     const keys = Array(500)
       .fill(0)
-      .map((_, i) => ({ id: `0x${i}`, className: "TestClass" }));
+      .map((_, i) => ({ id: `0x${i}`, className: "TestSchema.TestClass" }));
     selectionStorage.addToSelection({ imodelKey, selectables: keys, level: 0, source: "test" });
 
     const { getByText } = render(<PropertyGrid imodel={imodel} selectionStorage={selectionStorage} />);
@@ -62,7 +62,7 @@ describe("<PropertyGrid />", () => {
   it("renders header controls when too many elements selected", async () => {
     const keys = Array(500)
       .fill(0)
-      .map((_, i) => ({ id: `0x${i}`, className: "TestClass" }));
+      .map((_, i) => ({ id: `0x${i}`, className: "TestSchema.TestClass" }));
     selectionStorage.addToSelection({ imodelKey, selectables: keys, level: 0, source: "test" });
 
     const { getByText } = render(<PropertyGrid imodel={imodel} selectionStorage={selectionStorage} headerControls={[<div key={1}>TestControl</div>]} />);

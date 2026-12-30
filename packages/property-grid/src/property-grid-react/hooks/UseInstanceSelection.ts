@@ -6,14 +6,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UiFramework } from "@itwin/appui-react";
 import { Guid, Id64 } from "@itwin/core-bentley";
-import { createECSqlQueryExecutor, createIModelKey } from "@itwin/presentation-core-interop";
 import { normalizeFullClassName } from "@itwin/presentation-shared";
 import { computeSelection, Selectables } from "@itwin/unified-selection";
 import { useTelemetryContext } from "./UseTelemetryContext.js";
 
-import type { IModelConnection } from "@itwin/core-frontend";
-import type { InstanceKey } from "@itwin/presentation-common";
-import type { ECSqlQueryExecutor } from "@itwin/presentation-shared";
+import type { ECSqlQueryExecutor, InstanceKey } from "@itwin/presentation-shared";
 import type { SelectableInstanceKey, SelectionStorage } from "@itwin/unified-selection";
 
 const PropertyGridSelectionScope = "Property Grid";
@@ -23,9 +20,9 @@ const PropertyGridSelectionScope = "Property Grid";
  * @internal
  */
 export interface InstanceSelectionProps {
-  imodel: IModelConnection;
+  imodelAccess: ECSqlQueryExecutor & { imodelKey: string };
   selectionStorage: SelectionStorage;
-  getParentInstanceKey?: (key: InstanceKey) => Promise<InstanceKey | undefined>;
+  getParentInstanceKey?: (key: InstanceKey) => Promise<SelectableInstanceKey | undefined>;
 }
 
 /** Data structure that contains information about instances selection. */
@@ -51,7 +48,8 @@ interface InstanceSelectionInfo {
  * @internal
  */
 export function useInstanceSelection(props: InstanceSelectionProps) {
-  const { imodel, selectionStorage } = props;
+  const { imodelAccess, selectionStorage } = props;
+  const { imodelKey } = imodelAccess;
   const { state, updateStateAsync, updateStateImmediate } = useLatestState<InstanceSelectionInfo>({
     selectedKeys: [],
     previousKeys: [],
@@ -61,17 +59,12 @@ export function useInstanceSelection(props: InstanceSelectionProps) {
   const { selectedKeys, previousKeys, canNavigateUp, focusedInstanceKey } = state;
   const { onFeatureUsed } = useTelemetryContext();
 
-  const [queryExecutor, setQueryExecutor] = useState(createECSqlQueryExecutor(imodel));
-  useEffect(() => {
-    setQueryExecutor(createECSqlQueryExecutor(imodel));
-  }, [imodel]);
-
   const getParentInstanceKey = useCallback(
     async (key: InstanceKey) => {
-      const impl = props.getParentInstanceKey ?? createDefaultGetParentInstanceKey(queryExecutor);
+      const impl = props.getParentInstanceKey ?? createDefaultGetParentInstanceKey(imodelAccess);
       return impl(key);
     },
-    [props.getParentInstanceKey, queryExecutor],
+    [props.getParentInstanceKey, imodelAccess],
   );
 
   useEffect(() => {
@@ -85,10 +78,11 @@ export function useInstanceSelection(props: InstanceSelectionProps) {
       await updateStateAsync(
         async () => {
           const allInstanceKeys = [];
-          for await (const key of Selectables.load(selectionStorage.getSelection({ imodelKey: createIModelKey(imodel), level: 0 }))) {
+          for await (const key of Selectables.load(selectionStorage.getSelection({ imodelKey, level: 0 }))) {
             allInstanceKeys.push(key);
           }
-          const selectedInstanceKeys = omitTransientKeys(allInstanceKeys);
+          // transient keys have no valid class name, so they have to be omitted before normalizing class names
+          const selectedInstanceKeys = omitTransientKeys(allInstanceKeys).map(toInstanceKey);
           // if only single instance is selected and navigation through ancestors is enabled determine if selected instance has single parent and we can navigate up
           const hasAncestor = selectedInstanceKeys.length === 1 && (await getParentInstanceKey(selectedInstanceKeys[0])) !== undefined;
           return {
@@ -118,7 +112,7 @@ export function useInstanceSelection(props: InstanceSelectionProps) {
       removePresentationListener();
       removeFrontstageReadyListener();
     };
-  }, [imodel, queryExecutor, selectionStorage, updateStateAsync, getParentInstanceKey]);
+  }, [imodelKey, selectionStorage, updateStateAsync, getParentInstanceKey]);
 
   const navigateUp = async () => {
     if (!canNavigateUp || selectedKeys.length !== 1) {
@@ -132,12 +126,12 @@ export function useInstanceSelection(props: InstanceSelectionProps) {
     await updateStateAsync(
       async () => {
         const parentInstanceKey = await getParentInstanceKey(selectedKey);
-        const parentInstanceKeys = parentInstanceKey ? omitTransientKeys([parentInstanceKey]) : [];
+        const parentInstanceKeys = parentInstanceKey ? omitTransientKeys([parentInstanceKey]).map(toInstanceKey) : [];
         const hasGrandParent = parentInstanceKeys.length === 1 && (await getParentInstanceKey(parentInstanceKeys[0])) !== undefined;
 
         selectionStorage.replaceSelection({
           source: PropertyGridSelectionScope,
-          imodelKey: createIModelKey(imodel),
+          imodelKey,
           selectables: parentInstanceKeys,
           level: 0,
         });
@@ -163,7 +157,7 @@ export function useInstanceSelection(props: InstanceSelectionProps) {
     const newPreviousKeys = [...previousKeys];
     const currentKey = newPreviousKeys.pop() as InstanceKey;
     // select the current instance key
-    selectionStorage.replaceSelection({ source: PropertyGridSelectionScope, imodelKey: createIModelKey(imodel), selectables: [currentKey], level: 0 });
+    selectionStorage.replaceSelection({ source: PropertyGridSelectionScope, imodelKey, selectables: [currentKey], level: 0 });
 
     onFeatureUsed("ancestor-navigation");
     updateStateImmediate(() => ({
@@ -196,7 +190,7 @@ export function useInstanceSelection(props: InstanceSelectionProps) {
   };
 }
 
-function omitTransientKeys(keys: SelectableInstanceKey[]) {
+function omitTransientKeys<TKey extends { id: string }>(keys: TKey[]) {
   return keys.filter((key) => !Id64.isTransient(key.id));
 }
 
@@ -242,9 +236,13 @@ function createDefaultGetParentInstanceKey(queryExecutor: ECSqlQueryExecutor) {
     for await (const parentKey of parentKeys) {
       // current instance key is returned from `computeSelection` if it does not have parent. Need to filter it out.
       if (normalizeFullClassName(parentKey.className) !== normalizeFullClassName(key.className) || parentKey.id !== key.id) {
-        return parentKey;
+        return toInstanceKey(parentKey);
       }
     }
     return undefined;
   };
+}
+
+function toInstanceKey(key: SelectableInstanceKey): InstanceKey {
+  return { className: normalizeFullClassName(key.className), id: key.id };
 }

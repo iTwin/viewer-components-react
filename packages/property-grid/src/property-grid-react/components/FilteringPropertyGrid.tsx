@@ -15,7 +15,7 @@ import {
 } from "@itwin/components-react";
 import { BeEvent } from "@itwin/core-bentley";
 import { Flex, Text } from "@itwin/itwinui-react";
-import { safeDispose } from "../hooks/UseDataProvider.js";
+import { safeDispose } from "../common/SafeDispose.js";
 import { PropertyGridManager } from "../PropertyGridManager.js";
 
 import type { ComponentProps } from "react";

@@ -13,6 +13,8 @@ import { createStorage } from "@itwin/unified-selection";
 import type { SelectionStorage } from "@itwin/unified-selection";
 // __PUBLISH_EXTRACT_END__
 
+/* eslint-disable @typescript-eslint/no-deprecated */
+
 describe("Tree widget", () => {
   describe("Learning snippets", () => {
     describe("Components", () => {

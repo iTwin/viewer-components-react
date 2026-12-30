@@ -3,7 +3,6 @@
  * See LICENSE.md in the project root for license terms and full copyright notice.
  *--------------------------------------------------------------------------------------------*/
 
-import React from "react";
 import { Flex, Text } from "@itwin/itwinui-react";
 import { FormatSelector, QuantityFormatPanel } from "@itwin/quantity-formatting-react";
 

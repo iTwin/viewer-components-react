@@ -6,9 +6,10 @@
 import "./MultiElementPropertyGrid.scss";
 
 import classnames from "classnames";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { SvgArrowDown, SvgArrowUp, SvgPropertiesList } from "@itwin/itwinui-icons-react";
 import { IconButton } from "@itwin/itwinui-react";
+import { createECSchemaProvider, createECSqlQueryExecutor, createIModelKey } from "@itwin/presentation-core-interop";
 import { EmptyValuesSettingContext } from "../hooks/UseEmptyValuesSetting.js";
 import { useInstanceSelection } from "../hooks/UseInstanceSelection.js";
 import { useTelemetryContext } from "../hooks/UseTelemetryContext.js";
@@ -54,8 +55,13 @@ export type MultiElementPropertyGridProps = OmitOverUnion<PropertyGridProps, "he
  * @public
  */
 export function MultiElementPropertyGrid({ ancestorsNavigationControls, getParentInstanceKey, ...props }: MultiElementPropertyGridProps) {
+  const { imodel } = props;
+  const imodelAccess = useMemo(
+    () => ({ ...createECSqlQueryExecutor(imodel), ...createECSchemaProvider(imodel), imodelKey: createIModelKey(imodel) }),
+    [imodel],
+  );
   const { selectedKeys, focusedInstanceKey, focusInstance, ancestorsNavigationProps } = useInstanceSelection({
-    imodel: props.imodel,
+    imodelAccess,
     selectionStorage: props.selectionStorage,
     getParentInstanceKey,
   });
@@ -96,14 +102,14 @@ export function MultiElementPropertyGrid({ ancestorsNavigationControls, getParen
       key={"PropertyGrid"}
     />,
     <ElementsList
-      imodel={props.imodel}
+      imodelAccess={imodelAccess}
       instanceKeys={selectedKeys}
       onBack={() => {
         const feature = featureFromSelectedCount(selectedKeys.length);
         feature && onFeatureUsed(feature);
         setContent(MultiElementPropertyContent.PropertyGrid);
       }}
-      onSelect={(instanceKey: InstanceKey) => {
+      onSelect={(instanceKey) => {
         onFeatureUsed("single-element-from-list");
         setContent(MultiElementPropertyContent.SingleElementPropertyGrid);
         focusInstance(instanceKey);

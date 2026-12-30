@@ -36,6 +36,12 @@ const e2eTestsQueryArgs = {
  */
 export default defineConfig({
   testDir: "./src/e2e-tests",
+  /**
+   * Test cases are declared in `PropertyGridTestCases.ts` for both the legacy and the new property grid, so snapshots
+   * would end up in a folder named after it. Keep them in the original folder - snapshot names differ between the
+   * suites as they're based on test titles.
+   */
+  snapshotPathTemplate: "{testDir}/PropertyGrid.test.ts-snapshots/{arg}{-projectName}{-snapshotSuffix}{ext}",
   /* Maximum time one test can run for. */
   timeout: 2 * 60 * 1000,
   /** Settings for `expect` calls */

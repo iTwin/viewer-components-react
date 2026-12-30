@@ -21,7 +21,7 @@ import type { PropertyUpdatedArgs } from '@itwin/components-react';
 import type { PropsWithChildren } from 'react';
 import type { ReactNode } from 'react';
 import { Ref } from 'react';
-import { Selectables } from '@itwin/unified-selection';
+import type { Selectables } from '@itwin/unified-selection';
 import type { SelectionStorage } from '@itwin/unified-selection';
 import type { TranslationOptions } from '@itwin/core-common';
 import { VirtualizedPropertyGridWithDataProvider } from '@itwin/components-react';

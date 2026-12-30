@@ -4,11 +4,9 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { concatMap, defer, EMPTY, exhaustMap, from, map, shareReplay, Subject, switchMap, take, toArray } from "rxjs";
-import { createECSchemaProvider, createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
+import { concatMap, defer, EMPTY, exhaustMap, from, map, shareReplay, Subject, switchMap, toArray } from "rxjs";
 import {
   createBisInstanceLabelSelectClauseFactory,
-  createCachingECClassHierarchyInspector,
   createDefaultValueFormatter,
   ECSql,
   formatConcatenatedValue,
@@ -21,10 +19,29 @@ import { useTelemetryContext } from "./UseTelemetryContext.js";
 
 import type { Observable } from "rxjs";
 import type { Id64String } from "@itwin/core-bentley";
-import type { IModelConnection } from "@itwin/core-frontend";
-import type { ECClassHierarchyInspector, ECSqlBinding, InstanceKey } from "@itwin/presentation-shared";
+import type { EC, ECSchemaProvider, ECSqlBinding, ECSqlQueryExecutor, IInstanceLabelSelectClauseFactory, InstanceKey } from "@itwin/presentation-shared";
 
 const PAGE_SIZE = 100;
+
+/**
+ * Key of an instance whose class name isn't normalized yet, e.g. `BisCore:Element`.
+ * @internal
+ */
+export interface InputInstanceKey {
+  className: string;
+  id: Id64String;
+}
+
+/**
+ * Props for `useInstanceLabels` hook.
+ * @internal
+ */
+export interface UseInstanceLabelsProps {
+  imodelAccess: ECSqlQueryExecutor & ECSchemaProvider;
+  instanceKeys: InputInstanceKey[];
+  /** Returns labels factory to create instance labels with. Defaults to `createBisInstanceLabelSelectClauseFactory`. */
+  getLabelsFactory?: () => Promise<IInstanceLabelSelectClauseFactory> | IInstanceLabelSelectClauseFactory;
+}
 
 interface LabeledInstanceKey {
   instanceKey: InstanceKey;
@@ -43,12 +60,15 @@ interface UseInstanceLabelsResult {
   loadMore: () => void;
 }
 
-/** Loads labels in sorted pages, with placeholders while a page is loading. @internal */
-export function useInstanceLabels({ imodel, instanceKeys }: { imodel: IModelConnection; instanceKeys: InstanceKey[] }): UseInstanceLabelsResult {
+/**
+ * Loads labels in sorted pages, with placeholders while a page is loading.
+ * @internal
+ */
+export function useInstanceLabels({ imodelAccess, instanceKeys, getLabelsFactory }: UseInstanceLabelsProps): UseInstanceLabelsResult {
   const [rows, setRows] = useState<UseInstanceLabelsResult["rows"]>([]);
   const loadNextPage = useRef<(() => void) | undefined>(undefined);
   const { onPerformanceMeasured } = useTelemetryContext();
-  const labelQueryServices = useMemo(() => createLabelQueryServices(imodel), [imodel]);
+  const labelQueryServices = useMemo(() => createLabelQueryServices(imodelAccess, getLabelsFactory), [imodelAccess, getLabelsFactory]);
   const session = useMemo(() => createSession(labelQueryServices, instanceKeys), [labelQueryServices, instanceKeys]);
 
   useEffect(() => {
@@ -89,27 +109,28 @@ export function useInstanceLabels({ imodel, instanceKeys }: { imodel: IModelConn
   return { rows, loadMore };
 }
 
-function createLabelQueryServices(imodel: IModelConnection) {
-  const schemaProvider = createECSchemaProvider(imodel.schemaContext);
-  const classHierarchyInspector = createCachingECClassHierarchyInspector({ schemaProvider, cacheSize: 100 });
+function createLabelQueryServices(imodelAccess: UseInstanceLabelsProps["imodelAccess"], getLabelsFactory: UseInstanceLabelsProps["getLabelsFactory"]) {
   return {
-    queryExecutor: createECSqlQueryExecutor(imodel),
-    labelSelectClauseFactory: createBisInstanceLabelSelectClauseFactory({ classHierarchyInspector }),
-    classHierarchyInspector,
+    queryExecutor: imodelAccess,
+    getLabelSelectClauseFactory: async () => (getLabelsFactory ? getLabelsFactory() : createBisInstanceLabelSelectClauseFactory({ imodelAccess })),
+    schemaProvider: imodelAccess,
     valueFormatter: createDefaultValueFormatter(),
   };
 }
 
 function createSession(
-  { queryExecutor, labelSelectClauseFactory, classHierarchyInspector, valueFormatter }: ReturnType<typeof createLabelQueryServices>,
-  instanceKeys: InstanceKey[],
+  { queryExecutor, getLabelSelectClauseFactory, schemaProvider, valueFormatter }: ReturnType<typeof createLabelQueryServices>,
+  instanceKeys: InputInstanceKey[],
 ): InstanceLabelsSession {
   const loadRequests = new Subject<void>();
   const pages = defer(() => {
     let offset = 0;
     let hasMore = instanceKeys.length > 0;
     const preparedQuery = defer(async () => {
-      const idsByBaseClass = await groupInstanceIdsByCommonBase(classHierarchyInspector, instanceKeys);
+      const [idsByBaseClass, labelSelectClauseFactory] = await Promise.all([
+        groupInstanceIdsByCommonBase(schemaProvider, instanceKeys),
+        getLabelSelectClauseFactory(),
+      ]);
       const groupSelects = await Promise.all(
         [...idsByBaseClass].map(async ([baseClass, ids]) => {
           const { schemaName, className } = parseFullClassName(baseClass);
@@ -148,7 +169,6 @@ function createSession(
                 ),
               ),
             ).pipe(
-              take(PAGE_SIZE),
               concatMap(async (row): Promise<LabeledInstanceKey> => ({
                 instanceKey: { className: row.className, id: row.id },
                 label: await formatConcatenatedValue({ value: parseInstanceLabel(row.label), valueFormatter }),
@@ -168,13 +188,12 @@ function createSession(
   return { loadMore: () => loadRequests.next(), pages };
 }
 
-async function groupInstanceIdsByCommonBase(classHierarchyInspector: ECClassHierarchyInspector, instanceKeys: InstanceKey[]) {
-  const idsByBaseClass = new Map<string, Set<Id64String>>();
+async function groupInstanceIdsByCommonBase(schemaProvider: ECSchemaProvider, instanceKeys: InputInstanceKey[]) {
+  const idsByBaseClass = new Map<EC.FullClassNameDotNotation, Set<Id64String>>();
   for (const key of instanceKeys) {
     let className = normalizeFullClassName(key.className);
-    for (const baseClass of ["BisCore.Element", "BisCore.Model"]) {
-      const result = classHierarchyInspector.classDerivesFrom(className, baseClass);
-      if (result instanceof Promise ? await result : result) {
+    for (const baseClass of ["BisCore.Element", "BisCore.Model"] as const) {
+      if (await schemaProvider.classDerivesFrom(className, baseClass)) {
         className = baseClass;
         break;
       }
