@@ -90,7 +90,7 @@ describe("createPropertyData and loadInstanceInfo", () => {
     const { data, instanceInfo } = await loadPropertyData(imodel, [built.element]);
 
     expect(instanceInfo).toEqual({ label: expect.stringContaining("thing"), className: "Thing" });
-    expect(data.categories[0]).toMatchObject({ name: TARGET_CATEGORY_NAME, label: "content.selected-items" });
+    expect(data.categories[0]).toMatchObject({ name: TARGET_CATEGORY_NAME, label: "content.selected-items", expand: false });
 
     const text = findRecord(data, "Text");
     // like in the legacy property grid, values are formatted by renderers, so records have no display values

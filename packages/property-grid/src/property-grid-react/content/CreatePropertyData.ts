@@ -349,7 +349,7 @@ function createCategoryTree(definitions: ReadonlyContentDescriptor["categories"]
   function getOrCreate(props: { name: string; label: string; parent: DeepReadonly<CategoryDefinition["parent"]> }): PropertyCategory {
     let category = created.get(props.name);
     if (!category) {
-      category = { name: props.name, label: props.label, expand: true, childCategories: [] };
+      category = { name: props.name, label: props.label, expand: false, childCategories: [] };
       created.set(props.name, category);
       if (props.parent) {
         const parent = get(props.parent);

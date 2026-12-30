@@ -122,6 +122,25 @@ describe("<PropertyGrid /> (presentation-content)", () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
+  it("shows loader instead of stale mapping error while reloading", async () => {
+    const selectionStorage = stubSelectionStorage();
+    vi.mocked(createPropertyDataModule.createPropertyData).mockRejectedValueOnce(new Error("mapping failed"));
+    const ui = () => <PropertyGrid imodelAccess={imodelAccess} selectionStorage={selectionStorage} getContentConfiguration={getContentConfiguration} />;
+    const { container, getByText, queryByText, rerender } = renderGrid(ui());
+    await waitFor(() => getByText("generic-error-description"));
+
+    vi.mocked(useUnifiedSelectionContent).mockReturnValue({
+      content: undefined,
+      isLoading: true,
+      reload,
+      selectedInstancesCount: 1,
+      isOverLimit: false,
+    });
+    rerender(<EmptyValuesSettingContext>{ui()}</EmptyValuesSettingContext>);
+    expect(queryByText("generic-error-description")).toBeNull();
+    await waitFor(() => expect(container.querySelector(".components-virtualized-property-grid-loader")).not.toBeNull());
+  });
+
   it("passes clicked property to context menu items", async () => {
     const item = vi.fn((_props: PropertyContextMenuItemProps) => <div>Test Item</div>);
     const { getByText, user } = renderGrid(
@@ -231,6 +250,37 @@ describe("<PropertyGrid /> (presentation-content)", () => {
     expect(useContent).toHaveBeenCalledWith(
       expect.objectContaining({ imodelAccess, targets: [{ primaryClass: "TestSchema.TestClass", instanceIds: ["0x1"] }] }),
     );
+  });
+
+  it("keeps child categories collapsed when `autoExpandChildCategories` is `false`", async () => {
+    const childRecord = createPropertyRecord(
+      { valueFormat: PropertyValueFormat.Primitive, value: "child value", displayValue: "Child Value" },
+      { name: "child-prop", displayLabel: "Child Prop" },
+    );
+    vi.mocked(createPropertyDataModule.createPropertyData).mockResolvedValue({
+      label: PropertyRecord.fromString(""),
+      categories: [
+        {
+          name: "root-category",
+          label: "Root Category",
+          expand: false,
+          childCategories: [{ name: "child-category", label: "Child Category", expand: false }],
+        },
+      ],
+      records: { ["root-category"]: [], ["child-category"]: [childRecord] },
+    });
+
+    const { getByText, queryByText } = renderGrid(
+      <PropertyGrid
+        imodelAccess={imodelAccess}
+        selectionStorage={stubSelectionStorage()}
+        getContentConfiguration={getContentConfiguration}
+        autoExpandChildCategories={false}
+      />,
+    );
+
+    await waitFor(() => getByText("Child Category"));
+    expect(queryByText("Child Prop")).toBeNull();
   });
 });
 

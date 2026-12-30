@@ -124,11 +124,15 @@ describe("useContentPropertyData", () => {
     expect(onPerformanceMeasured).toHaveBeenCalledExactlyOnceWith("properties-load", expect.any(Number));
   });
 
-  it("returns error when mapping fails", async () => {
+  it("returns error when mapping fails and clears it when loading starts again", async () => {
+    const props = { imodelAccess, getResolvedContentConfiguration };
     const error = new Error("mapping failed");
-    vi.mocked(createPropertyDataModule.createPropertyData).mockRejectedValue(error);
-    const { result } = renderContentPropertyData({ content: firstContent });
+    vi.mocked(createPropertyDataModule.createPropertyData).mockRejectedValueOnce(error);
+    const { result, rerender } = renderContentPropertyData({ content: firstContent });
     await waitFor(() => expect(result.current.error).toBe(error));
+
+    rerender({ ...props, content: firstContent, isLoading: true });
+    await waitFor(() => expect(result.current.error).toBeUndefined());
   });
 });
 

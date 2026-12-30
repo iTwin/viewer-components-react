@@ -121,7 +121,7 @@ export function PropertyGridContent({
     if (message !== undefined) {
       return <Message>{message}</Message>;
     }
-    if (result.error !== undefined || error !== undefined) {
+    if (!result.isLoading && (result.error !== undefined || error !== undefined)) {
       return (
         <Message>
           <Text>{PropertyGridManager.translate("generic-error-description")}</Text>

@@ -62,6 +62,7 @@ export function useContentPropertyData({ content, isLoading, imodelAccess, getRe
     if (isLoading) {
       dataProvider.startLoading();
       loadTimer.current ??= trackTime(true, (elapsedTime) => onPerformanceMeasured("properties-load", elapsedTime));
+      setState((prev) => (prev.error !== undefined ? { instanceInfo: prev.instanceInfo } : prev));
       return;
     }
     let cancelled = false;
