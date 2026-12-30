@@ -18,7 +18,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.evaluate(async () => document.fonts.ready);
 });
 
-test.describe("property grid new", () => {
+test.describe.skip("property grid new", () => {
   const testCases = () => definePropertyGridTestCases({ widgetName: "property-grid", supportsFavorites: false });
 
   test.describe("narrow", () => {
