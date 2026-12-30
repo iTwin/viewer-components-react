@@ -9,7 +9,7 @@ import classnames from "classnames";
 import { useEffect, useMemo, useState } from "react";
 import { SvgArrowDown, SvgArrowUp, SvgPropertiesList } from "@itwin/itwinui-icons-react";
 import { IconButton } from "@itwin/itwinui-react";
-import { createECSchemaProvider, createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
+import { createECSchemaProvider, createECSqlQueryExecutor, createIModelKey } from "@itwin/presentation-core-interop";
 import { EmptyValuesSettingContext } from "../hooks/UseEmptyValuesSetting.js";
 import { useInstanceSelection } from "../hooks/UseInstanceSelection.js";
 import { useTelemetryContext } from "../hooks/UseTelemetryContext.js";
@@ -56,9 +56,12 @@ export type MultiElementPropertyGridProps = OmitOverUnion<PropertyGridProps, "he
  */
 export function MultiElementPropertyGrid({ ancestorsNavigationControls, getParentInstanceKey, ...props }: MultiElementPropertyGridProps) {
   const { imodel } = props;
-  const imodelAccess = useMemo(() => ({ ...createECSqlQueryExecutor(imodel), ...createECSchemaProvider(imodel) }), [imodel]);
+  const imodelAccess = useMemo(
+    () => ({ ...createECSqlQueryExecutor(imodel), ...createECSchemaProvider(imodel), imodelKey: createIModelKey(imodel) }),
+    [imodel],
+  );
   const { selectedKeys, focusedInstanceKey, focusInstance, ancestorsNavigationProps } = useInstanceSelection({
-    imodel,
+    imodelAccess,
     selectionStorage: props.selectionStorage,
     getParentInstanceKey,
   });
@@ -106,7 +109,7 @@ export function MultiElementPropertyGrid({ ancestorsNavigationControls, getParen
         feature && onFeatureUsed(feature);
         setContent(MultiElementPropertyContent.PropertyGrid);
       }}
-      onSelect={(instanceKey: InstanceKey) => {
+      onSelect={(instanceKey) => {
         onFeatureUsed("single-element-from-list");
         setContent(MultiElementPropertyContent.SingleElementPropertyGrid);
         focusInstance(instanceKey);

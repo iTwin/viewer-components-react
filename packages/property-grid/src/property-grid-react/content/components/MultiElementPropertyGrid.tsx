@@ -11,10 +11,10 @@ import { SvgArrowDown, SvgArrowUp, SvgPropertiesList } from "@itwin/itwinui-icon
 import { IconButton } from "@itwin/itwinui-react";
 import { ElementList as ElementListComponent } from "../../components/ElementList.js";
 import { EmptyValuesSettingContext } from "../../hooks/UseEmptyValuesSetting.js";
+import { useInstanceSelection } from "../../hooks/UseInstanceSelection.js";
 import { useTelemetryContext } from "../../hooks/UseTelemetryContext.js";
 import { PropertyGridManager } from "../../PropertyGridManager.js";
 import { createResolvedContentConfigurationGetter } from "../ContentConfiguration.js";
-import { useInstanceSelection } from "../hooks/UseInstanceSelection.js";
 import { ConfiguredPropertyGrid, ConfiguredSingleElementPropertyGrid } from "./PropertyGrid.js";
 
 import type { ComponentProps, ReactNode } from "react";
