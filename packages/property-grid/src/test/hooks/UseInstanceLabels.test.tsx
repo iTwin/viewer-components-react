@@ -21,12 +21,14 @@ import { BisCodeSpec, Code, IModel, IModelReadRpcInterface } from "@itwin/core-c
 import { ECSchemaRpcInterface } from "@itwin/ecschema-rpcinterface-common";
 import { ECSchemaRpcImpl } from "@itwin/ecschema-rpcinterface-impl";
 import { PresentationRpcInterface } from "@itwin/presentation-common";
+import { createECSchemaProvider, createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
 import { useInstanceLabels } from "../../property-grid-react/hooks/UseInstanceLabels.js";
 import { TelemetryContextProvider } from "../../property-grid-react/hooks/UseTelemetryContext.js";
 import { act, renderHook, waitFor } from "../TestUtils.js";
 
 import type { PropsWithChildren } from "react";
 import type { IModelConnection } from "@itwin/core-frontend";
+import type { UseInstanceLabelsProps } from "../../property-grid-react/hooks/UseInstanceLabels.js";
 
 describe("useInstanceLabels", () => {
   let imodel: IModelConnection | undefined;
@@ -62,8 +64,9 @@ describe("useInstanceLabels", () => {
       }),
     );
     imodel = built.imodelConnection;
+    const imodelAccess = createIModelAccess(imodel);
     const keys = built.keys;
-    const { result } = renderHook(useInstanceLabels, { initialProps: { imodel, instanceKeys: keys }, disableStrictMode: true });
+    const { result } = renderHook(useInstanceLabels, { initialProps: { imodelAccess, instanceKeys: keys }, disableStrictMode: true });
     act(() => result.current.loadMore());
     await waitFor(() => expect(result.current.rows.filter(Boolean)).toHaveLength(keys.length));
     const idSuffix = (id: string) => {
@@ -81,9 +84,10 @@ describe("useInstanceLabels", () => {
       withEditTxn(db, (txn) => ({ key: insertSubject({ txn, codeValue: "subject" }) })),
     );
     imodel = built.imodelConnection;
+    const imodelAccess = createIModelAccess(imodel);
     const getPageQueryCount = spyOnPageQueries(imodel);
     const { result, rerender } = renderHook(useInstanceLabels, {
-      initialProps: { imodel, instanceKeys: [{ ...built.key, className: "BisCore:Subject" }, built.key, built.key] },
+      initialProps: { imodelAccess, instanceKeys: [{ ...built.key, className: "BisCore:Subject" }, built.key, built.key] },
       disableStrictMode: true,
     });
     act(() => result.current.loadMore());
@@ -91,7 +95,7 @@ describe("useInstanceLabels", () => {
     act(() => result.current.loadMore());
     expect(result.current.rows).toEqual([{ instanceKey: built.key, label: "subject" }]);
     expect(getPageQueryCount()).toBe(1);
-    rerender({ imodel, instanceKeys: [] });
+    rerender({ imodelAccess, instanceKeys: [] });
     act(() => result.current.loadMore());
     expect(result.current.rows).toEqual([]);
     expect(getPageQueryCount()).toBe(1);
@@ -126,9 +130,10 @@ describe("useInstanceLabels", () => {
       });
     });
     imodel = built.imodelConnection;
+    const imodelAccess = createIModelAccess(imodel);
     const getPageQueryCount = spyOnPageQueries(imodel);
     const sortedKeys = built.keys.toReversed();
-    const { result } = renderHook(useInstanceLabels, { initialProps: { imodel, instanceKeys: built.keys }, disableStrictMode: true });
+    const { result } = renderHook(useInstanceLabels, { initialProps: { imodelAccess, instanceKeys: built.keys }, disableStrictMode: true });
     const pageCount = Math.ceil(classCount / 100);
     for (let page = 1; page <= pageCount; ++page) {
       act(() => result.current.loadMore());
@@ -146,17 +151,18 @@ describe("useInstanceLabels", () => {
       })),
     );
     imodel = built.imodelConnection;
+    const imodelAccess = createIModelAccess(imodel);
     const getPageQueryCount = spyOnPageQueries(imodel);
     const measured = vi.fn();
     const wrapper = ({ children }: PropsWithChildren) => <TelemetryContextProvider onPerformanceMeasured={measured}>{children}</TelemetryContextProvider>;
     const { result, rerender } = renderHook(useInstanceLabels, {
-      initialProps: { imodel, instanceKeys: built.keys.slice(0, 1) },
+      initialProps: { imodelAccess, instanceKeys: built.keys.slice(0, 1) },
       wrapper,
       disableStrictMode: true,
     });
     act(() => result.current.loadMore());
     const nextKeys = built.keys.slice(1);
-    rerender({ imodel, instanceKeys: nextKeys });
+    rerender({ imodelAccess, instanceKeys: nextKeys });
     act(() => result.current.loadMore());
     const expectedRows = nextKeys.map((instanceKey, index) => ({ instanceKey, label: `subject-${String(index + 1).padStart(3, "0")}` }));
     await waitFor(() => expect(result.current.rows).toEqual(expectedRows.slice(0, 100)));
@@ -172,6 +178,20 @@ describe("useInstanceLabels", () => {
     expect(getPageQueryCount()).toBe(2);
   });
 
+  it("creates labels with the provided labels factory", async () => {
+    const built = await buildIModel("use-instance-labels-factory", async (db) =>
+      withEditTxn(db, (txn) => ({ key: insertSubject({ txn, codeValue: "subject" }) })),
+    );
+    imodel = built.imodelConnection;
+    const imodelAccess = createIModelAccess(imodel);
+    const { result } = renderHook(useInstanceLabels, {
+      initialProps: { imodelAccess, instanceKeys: [built.key], getLabelsFactory: async () => ({ createSelectClause: async () => "'custom label'" }) },
+      disableStrictMode: true,
+    });
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.rows).toEqual([{ instanceKey: built.key, label: "custom label" }]));
+  });
+
   it("ignores overlapping loads and stops after exactly one full page", async () => {
     const built = await buildIModel("use-instance-labels-overlap", async (db) =>
       withEditTxn(db, (txn) => ({
@@ -179,9 +199,10 @@ describe("useInstanceLabels", () => {
       })),
     );
     imodel = built.imodelConnection;
+    const imodelAccess = createIModelAccess(imodel);
     const keys = built.keys;
     const getPageQueryCount = spyOnPageQueries(imodel);
-    const { result } = renderHook(useInstanceLabels, { initialProps: { imodel, instanceKeys: keys }, disableStrictMode: true });
+    const { result } = renderHook(useInstanceLabels, { initialProps: { imodelAccess, instanceKeys: keys }, disableStrictMode: true });
     act(() => {
       result.current.loadMore();
       result.current.loadMore();
@@ -195,6 +216,10 @@ describe("useInstanceLabels", () => {
     expect(getPageQueryCount()).toBe(1);
   });
 });
+
+function createIModelAccess(imodel: IModelConnection): UseInstanceLabelsProps["imodelAccess"] {
+  return { ...createECSqlQueryExecutor(imodel), ...createECSchemaProvider(imodel) };
+}
 
 /** Counts label page queries, ignoring other queries, e.g. those loading schemas. */
 function spyOnPageQueries(imodel: IModelConnection) {

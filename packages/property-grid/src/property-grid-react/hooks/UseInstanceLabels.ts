@@ -4,8 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { concatMap, defer, EMPTY, exhaustMap, from, map, shareReplay, Subject, switchMap, take, toArray } from "rxjs";
-import { createECSchemaProvider, createECSqlQueryExecutor } from "@itwin/presentation-core-interop";
+import { concatMap, defer, EMPTY, exhaustMap, from, map, shareReplay, Subject, switchMap, toArray } from "rxjs";
 import {
   createBisInstanceLabelSelectClauseFactory,
   createDefaultValueFormatter,
@@ -20,15 +19,28 @@ import { useTelemetryContext } from "./UseTelemetryContext.js";
 
 import type { Observable } from "rxjs";
 import type { Id64String } from "@itwin/core-bentley";
-import type { IModelConnection } from "@itwin/core-frontend";
-import type { EC, ECSchemaProvider, ECSqlBinding, InstanceKey } from "@itwin/presentation-shared";
+import type { EC, ECSchemaProvider, ECSqlBinding, ECSqlQueryExecutor, IInstanceLabelSelectClauseFactory, InstanceKey } from "@itwin/presentation-shared";
 
 const PAGE_SIZE = 100;
 
-/** Key of an instance whose class name isn't normalized yet, e.g. `BisCore:Element`. */
-interface InputInstanceKey {
+/**
+ * Key of an instance whose class name isn't normalized yet, e.g. `BisCore:Element`.
+ * @internal
+ */
+export interface InputInstanceKey {
   className: string;
   id: Id64String;
+}
+
+/**
+ * Props for `useInstanceLabels` hook.
+ * @internal
+ */
+export interface UseInstanceLabelsProps {
+  imodelAccess: ECSqlQueryExecutor & ECSchemaProvider;
+  instanceKeys: InputInstanceKey[];
+  /** Returns labels factory to create instance labels with. Defaults to `createBisInstanceLabelSelectClauseFactory`. */
+  getLabelsFactory?: () => Promise<IInstanceLabelSelectClauseFactory> | IInstanceLabelSelectClauseFactory;
 }
 
 interface LabeledInstanceKey {
@@ -48,12 +60,15 @@ interface UseInstanceLabelsResult {
   loadMore: () => void;
 }
 
-/** Loads labels in sorted pages, with placeholders while a page is loading. @internal */
-export function useInstanceLabels({ imodel, instanceKeys }: { imodel: IModelConnection; instanceKeys: InputInstanceKey[] }): UseInstanceLabelsResult {
+/**
+ * Loads labels in sorted pages, with placeholders while a page is loading.
+ * @internal
+ */
+export function useInstanceLabels({ imodelAccess, instanceKeys, getLabelsFactory }: UseInstanceLabelsProps): UseInstanceLabelsResult {
   const [rows, setRows] = useState<UseInstanceLabelsResult["rows"]>([]);
   const loadNextPage = useRef<(() => void) | undefined>(undefined);
   const { onPerformanceMeasured } = useTelemetryContext();
-  const labelQueryServices = useMemo(() => createLabelQueryServices(imodel), [imodel]);
+  const labelQueryServices = useMemo(() => createLabelQueryServices(imodelAccess, getLabelsFactory), [imodelAccess, getLabelsFactory]);
   const session = useMemo(() => createSession(labelQueryServices, instanceKeys), [labelQueryServices, instanceKeys]);
 
   useEffect(() => {
@@ -94,18 +109,17 @@ export function useInstanceLabels({ imodel, instanceKeys }: { imodel: IModelConn
   return { rows, loadMore };
 }
 
-function createLabelQueryServices(imodel: IModelConnection) {
-  const schemaProvider = createECSchemaProvider(imodel);
+function createLabelQueryServices(imodelAccess: UseInstanceLabelsProps["imodelAccess"], getLabelsFactory: UseInstanceLabelsProps["getLabelsFactory"]) {
   return {
-    queryExecutor: createECSqlQueryExecutor(imodel),
-    labelSelectClauseFactory: createBisInstanceLabelSelectClauseFactory({ imodelAccess: schemaProvider }),
-    schemaProvider,
+    queryExecutor: imodelAccess,
+    getLabelSelectClauseFactory: async () => (getLabelsFactory ? getLabelsFactory() : createBisInstanceLabelSelectClauseFactory({ imodelAccess })),
+    schemaProvider: imodelAccess,
     valueFormatter: createDefaultValueFormatter(),
   };
 }
 
 function createSession(
-  { queryExecutor, labelSelectClauseFactory, schemaProvider, valueFormatter }: ReturnType<typeof createLabelQueryServices>,
+  { queryExecutor, getLabelSelectClauseFactory, schemaProvider, valueFormatter }: ReturnType<typeof createLabelQueryServices>,
   instanceKeys: InputInstanceKey[],
 ): InstanceLabelsSession {
   const loadRequests = new Subject<void>();
@@ -113,7 +127,10 @@ function createSession(
     let offset = 0;
     let hasMore = instanceKeys.length > 0;
     const preparedQuery = defer(async () => {
-      const idsByBaseClass = await groupInstanceIdsByCommonBase(schemaProvider, instanceKeys);
+      const [idsByBaseClass, labelSelectClauseFactory] = await Promise.all([
+        groupInstanceIdsByCommonBase(schemaProvider, instanceKeys),
+        getLabelSelectClauseFactory(),
+      ]);
       const groupSelects = await Promise.all(
         [...idsByBaseClass].map(async ([baseClass, ids]) => {
           const { schemaName, className } = parseFullClassName(baseClass);
@@ -152,7 +169,6 @@ function createSession(
                 ),
               ),
             ).pipe(
-              take(PAGE_SIZE),
               concatMap(async (row): Promise<LabeledInstanceKey> => ({
                 instanceKey: { className: row.className, id: row.id },
                 label: await formatConcatenatedValue({ value: parseInstanceLabel(row.label), valueFormatter }),

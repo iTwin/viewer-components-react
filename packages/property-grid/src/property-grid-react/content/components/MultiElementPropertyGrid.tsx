@@ -6,21 +6,21 @@
 import "../../components/MultiElementPropertyGrid.scss";
 
 import classnames from "classnames";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { SvgArrowDown, SvgArrowUp, SvgPropertiesList } from "@itwin/itwinui-icons-react";
 import { IconButton } from "@itwin/itwinui-react";
+import { ElementList as ElementListComponent } from "../../components/ElementList.js";
 import { EmptyValuesSettingContext } from "../../hooks/UseEmptyValuesSetting.js";
 import { useTelemetryContext } from "../../hooks/UseTelemetryContext.js";
 import { PropertyGridManager } from "../../PropertyGridManager.js";
 import { createResolvedContentConfigurationGetter } from "../ContentConfiguration.js";
 import { useInstanceSelection } from "../hooks/UseInstanceSelection.js";
-import { ElementList as ElementListComponent } from "./ElementList.js";
 import { ConfiguredPropertyGrid, ConfiguredSingleElementPropertyGrid } from "./PropertyGrid.js";
 
 import type { ComponentProps, ReactNode } from "react";
 import type { InstanceKey, OmitOverUnion } from "@itwin/presentation-shared";
+import type { ElementListProps } from "../../components/ElementList.js";
 import type { UsageTrackedFeatures } from "../../hooks/UseTelemetryContext.js";
-import type { ElementListProps } from "./ElementList.js";
 import type { PropertyGridProps } from "./PropertyGrid.js";
 
 enum MultiElementPropertyContent {
@@ -67,6 +67,7 @@ export function MultiElementPropertyGrid({
     () => createResolvedContentConfigurationGetter({ imodelAccess, getContentConfiguration }),
     [imodelAccess, getContentConfiguration],
   );
+  const getLabelsFactory = useCallback(async () => (await getResolvedContentConfiguration()).labelsFactory, [getResolvedContentConfiguration]);
   const { selectedKeys, focusedInstanceKey, focusInstance, ancestorsNavigationProps } = useInstanceSelection({
     imodelAccess,
     selectionStorage: props.selectionStorage,
@@ -112,7 +113,7 @@ export function MultiElementPropertyGrid({
     <ElementsList
       imodelAccess={imodelAccess}
       instanceKeys={selectedKeys}
-      getResolvedContentConfiguration={getResolvedContentConfiguration}
+      getLabelsFactory={getLabelsFactory}
       onBack={() => {
         const feature = featureFromSelectedCount(selectedKeys.length);
         feature && onFeatureUsed(feature);

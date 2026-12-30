@@ -13,8 +13,8 @@ import { useInstanceLabels } from "../hooks/UseInstanceLabels.js";
 import { PropertyGridManager } from "../PropertyGridManager.js";
 import { Header } from "./Header.js";
 
-import type { IModelConnection } from "@itwin/core-frontend";
-import type { InstanceKey } from "@itwin/presentation-common";
+import type { InstanceKey } from "@itwin/presentation-shared";
+import type { UseInstanceLabelsProps } from "../hooks/UseInstanceLabels.js";
 
 // Initial row height estimate (px). Actual height is theme-dependent, so each row is measured after mount.
 const INITIAL_ROW_HEIGHT = 29;
@@ -23,9 +23,7 @@ const INITIAL_ROW_HEIGHT = 29;
  * Props for `ElementList` component.
  * @internal
  */
-export interface ElementListProps {
-  imodel: IModelConnection;
-  instanceKeys: InstanceKey[];
+export interface ElementListProps extends UseInstanceLabelsProps {
   onBack: () => void;
   onSelect: (instanceKey: InstanceKey) => void;
   className?: string;
@@ -35,15 +33,16 @@ export interface ElementListProps {
  * Shows a list of elements to inspect properties for.
  * @internal
  */
-export function ElementList({ imodel, instanceKeys, onBack, onSelect, className }: ElementListProps) {
+export function ElementList({ imodelAccess, instanceKeys, getLabelsFactory, onBack, onSelect, className }: ElementListProps) {
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
-  const { rows, loadMore } = useInstanceLabels({ imodel, instanceKeys });
+  const { rows, loadMore } = useInstanceLabels({ imodelAccess, instanceKeys, getLabelsFactory });
   React.useEffect(() => {
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = 0;
     }
     loadMore();
-  }, [imodel, instanceKeys, loadMore]);
+    // labels are loaded from scratch whenever any of the inputs of `useInstanceLabels` change
+  }, [imodelAccess, instanceKeys, getLabelsFactory, loadMore]);
 
   const title = `${PropertyGridManager.translate("element-list.title")} (${instanceKeys.length})`;
 
