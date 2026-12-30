@@ -9,8 +9,9 @@ import { UiFramework } from "@itwin/appui-react";
 import { EmptyLocalization } from "@itwin/core-common";
 import { StandardNodeTypes } from "@itwin/presentation-common";
 import { Selectables, TRANSIENT_ELEMENT_CLASSNAME } from "@itwin/unified-selection";
+import { PropertyGridWidget } from "../property-grid-react/components/PropertyGridWidget.js";
 import { PropertyGridManager } from "../property-grid-react/PropertyGridManager.js";
-import { createPropertyGrid, PropertyGridWidget, PropertyGridWidgetId } from "../property-grid-react/PropertyGridUiItemsProvider.js";
+import { createPropertyGrid, PropertyGridWidgetId } from "../property-grid-react/PropertyGridUiItemsProvider.js";
 import { act, render, stubSelectionStorage, waitFor } from "./TestUtils.js";
 
 import type { ReactElement } from "react";

@@ -16,6 +16,7 @@ import {
   PropertyCategoryLabelFilterer,
 } from "@itwin/components-react";
 import { Button, Flex, Text } from "@itwin/itwinui-react";
+import { FilteringPropertyGrid, NonEmptyValuesPropertyDataFilterer } from "../../components/FilteringPropertyGrid.js";
 import { Header } from "../../components/Header.js";
 import { useEmptyValuesSettingContext } from "../../hooks/UseEmptyValuesSetting.js";
 import { useResizeObserver } from "../../hooks/UseResizeObserver.js";
@@ -24,15 +25,14 @@ import { PropertyGridManager } from "../../PropertyGridManager.js";
 import { getPropertyRow } from "../CreatePropertyData.js";
 import { useContentPropertyData } from "../UseContentPropertyData.js";
 import { useContextMenu } from "./ContextMenu.js";
-import { FilteringPropertyGrid, NonEmptyValuesPropertyDataFilterer } from "./FilteringPropertyGrid.js";
 import { SettingsDropdownMenu } from "./SettingsDropdownMenu.js";
 
 import type { ReactNode } from "react";
 import type { ActionButtonRendererProps } from "@itwin/components-react";
 import type { useContent } from "@itwin/presentation-content-react";
+import type { FilteringPropertyGridProps } from "../../components/FilteringPropertyGrid.js";
 import type { ContentIModelAccess, ResolvedContentConfigurationGetter } from "../ContentConfiguration.js";
 import type { InstanceInfo } from "../LoadInstanceInfo.js";
-import type { FilteringPropertyGridProps } from "./FilteringPropertyGrid.js";
 import type { SettingsDropdownMenuProps } from "./SettingsDropdownMenu.js";
 import type { PropertyGridHeaderProps, PropertyGridRenderProps } from "./Types.js";
 
