@@ -109,6 +109,7 @@ function ViewerWithOptions() {
         hideToolSettings: false,
       }}
       mapLayerOptions={{
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         BingMaps: { key: "key", value: ApiKeys.BingMapsKey },
         GoogleMaps: { key: "key", value: ApiKeys.GoogleMapsKey },
       }}
@@ -120,6 +121,7 @@ function ViewerWithOptions() {
       }}
       onIModelConnected={onIModelConnected}
       presentationProps={{
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         selection: {
           selectionStorage: unifiedSelectionStorage,
         },
